@@ -59,7 +59,7 @@ the organization's own rules.
   server event (`login.limited` with `limit` `find_org`). The name is not a secret: it is in the organization's
   sign-in link already. To stop it being found, switch it off; renaming the organization (a super admin's change,
   which breaks bookmarked `/o/<name>/` links) changes what people type.
-- **The browser remembers** the organizations it found, the last five, and offers them as buttons above the box, with a
+- **The browser remembers** the organizations it found, the last five, and offers them as links above the box, with a
   way to forget each. Nothing is chosen for the visitor: someone who works in several organizations (a help desk) picks
   another, or types a new name. The list is a cookie only this server reads (`__Host-quisora_orgs`), and each entry is
   bound to the name the organization had: when it is renamed, or no longer found by name, browsers no longer offer it.
