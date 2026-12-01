@@ -120,6 +120,7 @@ func (m *Module) routes() []Route {
 		{"GET", o, m.getOrg, web.AnyScope},
 		{"PATCH", o, m.updateOrg, ""},
 		{"PATCH", o + "/branding", m.updateBranding, ""},
+		{"PUT", o + "/find-by-name", m.putFindByName, ""},
 		{"GET", o + "/email-templates", m.getEmailTemplates, ""},
 		{"PUT", o + "/email-templates", m.putEmailTemplates, ""},
 		{"POST", o + "/email-templates/preview", m.previewEmailTemplate, ""},

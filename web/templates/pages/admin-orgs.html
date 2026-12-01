@@ -1,6 +1,6 @@
 {{template "base" .}}
 {{define "content"}}
-<div x-data="adminOrgs" data-api="{{.Data.API}}" data-base="{{.Data.Base}}" data-public="{{.Site.PublicURL}}" data-ttl="{{.Data.DefaultSessionTTL}}" data-idle="{{.Data.DefaultSessionIdle}}" {{with .Data.Defaults}}data-pwmin="{{.PasswordMinLength}}" data-lockout="{{.LockoutAttempts}}" data-lockmin="{{.LockoutMinutes}}" data-tokendays="{{.APITokenMaxDays}}" data-pttl="{{.PrivilegedTTL}}" data-pidle="{{.PrivilegedIdle}}" data-grants="{{.GrantsPerUser}}"{{end}} data-sort="name" data-noun="organizations" data-live="org" class="stack-lg">
+<div x-data="adminOrgs"{{if .Site.FindOrgs}} data-find="1"{{end}} data-api="{{.Data.API}}" data-base="{{.Data.Base}}" data-public="{{.Site.PublicURL}}" data-ttl="{{.Data.DefaultSessionTTL}}" data-idle="{{.Data.DefaultSessionIdle}}" {{with .Data.Defaults}}data-pwmin="{{.PasswordMinLength}}" data-lockout="{{.LockoutAttempts}}" data-lockmin="{{.LockoutMinutes}}" data-tokendays="{{.APITokenMaxDays}}" data-pttl="{{.PrivilegedTTL}}" data-pidle="{{.PrivilegedIdle}}" data-grants="{{.GrantsPerUser}}"{{end}} data-sort="name" data-noun="organizations" data-live="org" class="stack-lg">
   <div class="page-head glass">
     <div>
       <p class="eyebrow">Administration</p>
@@ -161,6 +161,13 @@
           {{template "check-field" (dict "name" "verified_by_primary" "label" "Let the primary organization’s agents verify this organization’s people" "switch" true "show" "notPrimary" "help" "Agents of the primary organization can find this organization’s people by name or email and verify them on a call.")}}
         </div>
       </fieldset>
+
+      {{if .Site.FindOrgs}}
+      <fieldset class="fieldset">
+        <legend>Home page</legend>
+        {{template "check-field" (dict "name" "find_by_name" "label" "Find this organization by its name" "switch" true "help" "People type the organization's name, as in its addresses (/o/acme/login), on the server's home page to go to its sign-in page. Off, the home page answers the name as one that does not exist. Its administrators can switch this too.")}}
+      </fieldset>
+      {{end}}
 
       {{if .Site.MCP}}
       <fieldset class="fieldset">

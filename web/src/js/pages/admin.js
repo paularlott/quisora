@@ -1298,7 +1298,7 @@ export default function (Alpine) {
         grants_per_user: s.grants_per_user ? String(s.grants_per_user) : '', pictures: s.pictures || 'everyone',
         verify_callers: !!s.verify_callers, verify_agent_groups: [...(s.verify_agent_groups || [])], verified_by_primary: !!s.verified_by_primary, vf_group: '',
         primary_color: (o.branding && o.branding.primary_color) || '', footer: (o.branding && o.branding.footer) || '',
-        skin: (o.branding && o.branding.skin) || '' }
+        skin: (o.branding && o.branding.skin) || '', find_by_name: !!o.find_by_name }
     },
     openCreate(ev) {
       this.editing = null
@@ -1343,6 +1343,7 @@ export default function (Alpine) {
           verify_callers: f.verify_callers, verify_agent_groups: f.verify_agent_groups, verified_by_primary: f.verified_by_primary }
         const body = { name: f.name.trim(), display_name: f.display_name.trim(), settings }
         if (!body.display_name) delete body.display_name
+        if (this.$root.dataset.find) body.find_by_name = f.find_by_name // only where the server finds organizations by name
         // A new organization takes its branding with it; an existing one's is changed apart, by id (the settings may
         // have renamed it). The primary organization's sign-in settings need a recent re-authentication (the server asks).
         if (!edit) return post('/api/orgs', this.brandingChanged ? { ...body, branding: this.brandingBody() } : body)
@@ -2221,7 +2222,7 @@ export default function (Alpine) {
     'keys.create', 'keys.remove', 'keys.rotate', 'login.email_code.sent', 'login.failure', 'login.limited', 'login.lockout',
     'login.recovery_code', 'login.session.evict', 'login.success', 'logout', 'mfa.import', 'oauth.client_auth.limited', 'oauth.client_credentials',
     'oauth.code.replay', 'oauth.consent', 'oauth.device.approve', 'oauth.device.start', 'oauth.grant', 'oauth.grant.evict',
-    'oauth.refresh', 'oauth.refresh.reuse', 'oauth.revoke', 'oauth.token_exchange', 'org.create', 'org.delete', 'org.primary',
+    'oauth.refresh', 'oauth.refresh.reuse', 'oauth.revoke', 'oauth.token_exchange', 'org.branding', 'org.create', 'org.delete', 'org.find_by_name', 'org.primary',
     'org.signout', 'org.spray.end', 'org.spray.start',
     'org.update', 'passkey.clone', 'password.forgot', 'password.reset', 'provider.create', 'provider.delete',
     'provider.update', 'server.signout', 'service_account.create', 'service_account.delete',
@@ -2528,6 +2529,27 @@ export default function (Alpine) {
       if (!org) return
       this.show(org)
       toast('Branding saved.')
+    },
+  }))
+
+  // ---- Home page (an organization's overview, its administrators): whether the server's home page finds it by name --
+  Alpine.data('adminFindByName', () => mix(formMixin(), {
+    loaded: false, apiBase: '',
+    async init() {
+      this.apiBase = this.$el.dataset.api
+      this.resetForm({ find_by_name: false })
+      try { this.show(await get(this.apiBase)) } catch { /* the page's own load of the organization reports it */ }
+      // switched here, or elsewhere (another administrator): saved at once, and kept up to date
+      this.$watch('form.find_by_name', (on) => { if (this.loaded && on !== this.saved) this.save(on) })
+      subscribe(['org'], async () => { try { if (!this.busy) this.show(await get(this.apiBase)) } catch { /* kept */ } })
+    },
+    saved: false,
+    show(org) { this.saved = !!org.find_by_name; this.form.find_by_name = this.saved; this.loaded = true },
+    async save(on) {
+      const org = await this.run(() => put(`${this.apiBase}/find-by-name`, { enabled: on }))
+      if (!org) { this.form.find_by_name = this.saved; return }
+      this.show(org)
+      toast(on ? 'The home page finds this organization by its name.' : 'The home page no longer finds this organization.')
     },
   }))
 

@@ -60,6 +60,8 @@ func main() {
 	cfg.UI.Footer = "Quisora demo · All data is in memory"
 	cfg.Limits.PasswordWorkers = 4
 	cfg.Mail.SMTPHost = demoMailHost
+	// The home page finds organizations by name: acme and northwind allow it (seed).
+	cfg.Server.FindOrgByName = true
 	// a secret store, so the system page offers "Read secret stores now" (it reads nothing until that is clicked)
 	cfg.Secrets.Vault = config.Vault{Address: "https://vault.demo.invalid", Token: "demo"}
 	must(cfg.Validate())
@@ -201,6 +203,8 @@ func seed(ctx context.Context, svc *service.Service, super *model.User) (map[str
 		return o
 	}
 	acme := mk("acme", "Acme Corporation")
+	_, err := svc.SetFindByName(ctx, sys, acme.ID, ptr(true))
+	must(err)
 	mk("globex", "Globex Industries")
 	mk("initech", "Initech")
 	mk("umbrella", "Umbrella Labs")
@@ -365,6 +369,8 @@ func seed(ctx context.Context, svc *service.Service, super *model.User) (map[str
 	// factor everywhere: its tenants do not offer the setting.
 	nw, err := svc.CreateOrg(ctx, sys, service.OrgInput{Name: ptr("northwind"), DisplayName: ptr("Northwind Traders"),
 		Settings: &model.OrgSettings{PasswordLogin: false, PasskeyLogin: true, RequireMFA: true}})
+	must(err)
+	_, err = svc.SetFindByName(ctx, sys, nw.ID, ptr(true))
 	must(err)
 	_, err = svc.CreateProvider(ctx, sys, nw.ID, service.ProviderInput{Type: ptr(model.ProviderOIDC), Name: ptr("Northwind SSO"),
 		Issuer: ptr("https://login.northwind.example"), ClientID: ptr("nw-quisora"), ClientSecret: ptr("nw-secret")})

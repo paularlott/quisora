@@ -24,17 +24,6 @@ func (m *Module) anonPage(w http.ResponseWriter, r *http.Request, title string, 
 
 func wantsReauth(r *http.Request) bool { return r.URL.Query().Get("reauth") == "1" }
 
-// landing handles GET /. Signed out, it says how to sign in: through the application, or the organization's own link
-// (/o/<org>/login), never here, since nothing here says which organization the visitor belongs to. Signed in, it is
-// the account page.
-func (m *Module) landing(w http.ResponseWriter, r *http.Request) {
-	if u := web.User(r); u != nil {
-		http.Redirect(w, r, web.OrgPath(u.OrgID, "/account"), http.StatusSeeOther)
-		return
-	}
-	m.s.SignInElsewhere(w, r, http.StatusOK)
-}
-
 type providerButton struct {
 	Name string
 	Type string

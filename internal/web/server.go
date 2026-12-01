@@ -363,13 +363,19 @@ func (s *Server) SignInElsewhere(w http.ResponseWriter, r *http.Request, status 
 	if notFound {
 		title = "Not found"
 	}
-	p := s.Page(w, r, title, "", notFound)
+	s.Render.Render(w, status, "not-found", s.ServerPage(w, r, title, notFound))
+}
+
+// ServerPage is Page for a page of the server rather than of an organization (the home page): it carries the primary
+// organization's branding, the server's own, whoever is signed in.
+func (s *Server) ServerPage(w http.ResponseWriter, r *http.Request, title string, data any) *Page {
+	p := s.Page(w, r, title, "", data)
 	if id, err := s.Svc.PrimaryOrgID(r.Context()); err == nil {
 		if o, err := s.Svc.Org(r.Context(), id); err == nil {
 			p.Site = s.siteFor(r.Context(), o, r.URL.Query().Get("skin"))
 		}
 	}
-	s.Render.Render(w, status, "not-found", p)
+	return p
 }
 
 // anonCSRFCookie carries the double-submit token for requests made before sign-in.

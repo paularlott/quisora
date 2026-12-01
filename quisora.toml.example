@@ -28,6 +28,7 @@ data_dir = "/var/lib/quisora"             # required: everything this node keeps
 # restore_from = ""                       # backup file loaded at start-up when the store is empty (ignored once it has data)
 # restore_password = ""                   # its password, when it is encrypted
 # disable_mcp = false                     # turn off every organization's own MCP server, and the option to switch it on
+# find_org_by_name = false                # the home page finds an organization by its URL name (where it allows it) and opens its sign-in page
 # disable_pictures = false                # turn off users' profile pictures in every organization (deleting those held), and the setting
 
 [ui]

@@ -15,10 +15,13 @@ const csrf = () => {
 
 // anon POSTs JSON to a path of the page's organization (/o/<id>/..., see orgBase) with the anonymous double-submit
 // CSRF header and never redirects on 401.
-export async function anon(path, body) {
+export const anon = (path, body) => anonPost(orgBase() + path, body)
+
+// anonPost is anon for any path of the server (the home page's, which belong to no organization).
+async function anonPost(url, body) {
   let res
   try {
-    res = await fetch(orgBase() + path, {
+    res = await fetch(url, {
       method: 'POST', credentials: 'same-origin',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
       body: JSON.stringify(body || {}),
@@ -398,6 +401,44 @@ export default function (Alpine) {
       }
       const res = await this.call('fg_', () => anon('/api-internal/password/forgot', { tenant: this.tenant, email: this.form.fg_email.trim() }))
       if (res) { this.forgotSent = true; announce('If an account matches, a reset link is on its way.') }
+    },
+  }))
+
+  // ---- / finding organizations by name (internal/login/findorg.go) ---------------------------------------------
+  // The name is looked up; when an organization has it, its sign-in page opens and the browser remembers it (the
+  // server sets the cookie). A remembered organization can be forgotten: its row goes, and with the last one the list.
+  Alpine.data('findOrg', () => mix(formMixin(), {
+    init() {
+      this.resetForm({ name: '' })
+      // the box is the page's one choice when no organization is offered: ready to type in
+      if (document.getElementById('f-name')?.hasAttribute('data-autofocus')) focusWhenShown('f-name')
+    },
+    async submit() {
+      if (!this.form.name.trim()) {
+        this.setErrors(new ApiError(422, { error: "Enter your organization's name.", field: 'name' }))
+        return
+      }
+      const res = await this.run(() => anonPost('/api-internal/find-org', { name: this.form.name }))
+      if (res && localPath(res.next)) {
+        this.busy = true // until the page goes
+        window.location.assign(res.next)
+      }
+    },
+    async forget(e) {
+      const btn = e.currentTarget
+      const row = btn.closest('li')
+      const block = btn.closest('[data-recent]')
+      const name = row ? row.textContent.trim() : ''
+      try {
+        await anonPost('/api-internal/find-org/forget', { id: btn.dataset.id })
+      } catch (err) {
+        toast(err.message, 'error')
+        return
+      }
+      if (row) row.remove()
+      if (block && !block.querySelector('li')) block.remove()
+      announce(name ? 'Forgot ' + name + ' in this browser.' : 'Forgotten in this browser.')
+      document.getElementById('f-name')?.focus()
     },
   }))
 

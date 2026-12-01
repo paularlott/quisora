@@ -239,6 +239,39 @@ paths:
         "409": {$ref: "#/components/responses/Conflict"}
         "422": {$ref: "#/components/responses/ValidationFailed"}
         "503": {$ref: "#/components/responses/Unavailable"}
+  /api/orgs/{org}/find-by-name:
+    parameters:
+      - {$ref: "#/components/parameters/Org"}
+      - {$ref: "#/components/parameters/ApiVersion"}
+    put:
+      tags: [Organizations]
+      summary: Let the home page find an organization by its name
+      description: "Switch on or off whether people can type the organization's URL name on the server's home page to go to its sign-in page (the organization's administrators and super admins; not service accounts but the organization's owner). Off, the home page answers the name as one that does not exist. The home page lists no organization: whoever knows the name still signs in. It can be switched on only while the server allows it (server.find_org_by_name); it can always be switched off. Returns the organization. Audited as org.find_by_name."
+      operationId: put_orgs_org_find_by_name
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+        required: true
+      responses:
+        "200":
+          description: Success
+          headers:
+            Api-Version: {$ref: "#/components/headers/ApiVersion"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Org"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/ValidationFailed"}
+        "503": {$ref: "#/components/responses/Unavailable"}
   /api/orgs/{org}/email-templates:
     parameters:
       - {$ref: "#/components/parameters/Org"}
@@ -6185,6 +6218,9 @@ components:
           type: boolean
         settings: {$ref: "#/components/schemas/OrgSettings"}
         branding: {$ref: "#/components/schemas/Branding"}
+        find_by_name:
+          type: boolean
+          description: the server's home page finds the organization by its name (PUT /api/orgs/{org}/find-by-name)
         last_sign_out: {$ref: "#/components/schemas/SignOutEvent"}
         users:
           type: integer
@@ -6264,6 +6300,9 @@ components:
         name:
           type: string
         settings: {$ref: "#/components/schemas/OrgSettings"}
+        find_by_name:
+          type: boolean
+          description: "the server's home page finds the organization by its name (super admins; its administrators switch it with PUT /api/orgs/{org}/find-by-name). Left out, it stays as it is (off for a new organization). It can be turned on only while the server allows it (server.find_org_by_name). Audited with the organization's update (org.update)."
         branding:
           description: "when creating an organization: its logo and primary colour, as for PATCH /api/orgs/{org}/branding (invalid branding is 422, field branding.primary_color and so on, and nothing is created); ignored when changing an organization, whose branding only people change"
           $ref: "#/components/schemas/BrandingInput"

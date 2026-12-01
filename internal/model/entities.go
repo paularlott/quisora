@@ -136,6 +136,10 @@ type Org struct {
 	// CreatedBy is the service account (of the primary organization) that created the organization, which alone of
 	// the service accounts may delete it again (orgs:delete). Empty for one a person created.
 	CreatedBy string `msgpack:"cb,omitempty" json:"-"`
+	// FindByName lets people find the organization's sign-in page from the server's home page by typing its URL name
+	// (Name), while the server allows it (server.find_org_by_name): its administrators switch it on. Off, the home page
+	// answers its name as one that does not exist.
+	FindByName bool `msgpack:"fbn,omitempty" json:"find_by_name"`
 }
 
 func (o *Org) Kind() Kind { return KindOrg }
@@ -263,6 +267,31 @@ func OrgNameKey(name string) string { return Lower(name) }
 // and a second organization marked primary (a concurrent bootstrap, a restore over another data set) is refused as a
 // clash. No organization name is spelled so (ValidOrgName).
 const PrimaryOrgKey = "/primary"
+
+// NameFromInput turns what someone typed on the home page into the organization name it names, or "" when it names
+// none: the name itself in any letter case, or an address whose first label is the name (acme.example.com,
+// https://acme.example.com/home), as people copy it from their application. Only what ValidOrgName accepts comes out.
+func NameFromInput(in string) string {
+	s := strings.ToLower(strings.TrimSpace(in))
+	if len(s) > 2048 {
+		return ""
+	}
+	if _, rest, ok := strings.Cut(s, "://"); ok {
+		s = rest
+	}
+	if i := strings.IndexAny(s, "/?#"); i >= 0 {
+		s = s[:i]
+	}
+	if i := strings.LastIndexByte(s, '@'); i >= 0 { // user info in a pasted address
+		s = s[i+1:]
+	}
+	s, _, _ = strings.Cut(s, ".")
+	s, _, _ = strings.Cut(s, ":") // a port, when there was no dot
+	if !ValidOrgName(s) {
+		return ""
+	}
+	return s
+}
 
 // OrgPath is the path of an organization's page or endpoint: /o/<id> followed by rest ("" or starting with "/"). Every
 // organization has its own address space, and the OAuth issuer is its root.

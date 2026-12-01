@@ -319,8 +319,16 @@ PAGES.push(
     await p.getByText('Signing in a device').waitFor()
   }] },
   { name: 'login-org', path: '/o/acme/login', as: 'none' },
-  // where to sign in instead: the server's address, and an organization that does not exist (a 404)
+  // the server's address, which finds organizations by name in the demo; then with an organization this browser found;
+  // and where to sign in instead: an organization that does not exist (a 404)
   { name: 'landing', path: '/', as: 'none' },
+  { name: 'landing-recent', path: '/', as: 'none', steps: [async (p) => {
+    await p.getByRole('textbox', { name: 'Organization', exact: true }).fill('acme')
+    await p.getByRole('button', { name: 'Continue' }).click()
+    await p.waitForURL(/\/o\/[^/]+\/login$/)
+    await p.goto('/', { waitUntil: 'load' })
+    await p.getByRole('link', { name: 'Acme Corporation' }).waitFor()
+  }] },
   { name: 'no-such-org', path: '/o/nosuchorg/login', as: 'none' },
   // the second-factor step (the password step's answer stubbed): "Try another way", then a recovery code
   { name: 'login-another-way', path: '/o/acme/login', as: 'none', steps: [secondFactorStep, async (p) => {

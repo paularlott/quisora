@@ -76,6 +76,7 @@ type Server struct {
 	ShutdownTimeout      int      `toml:"shutdown_timeout" flag:"shutdown-timeout" usage:"Seconds requests in flight get to finish at shutdown"`
 	DisablePictures      bool     `toml:"disable_pictures" flag:"disable-pictures" usage:"Turn off users' profile pictures in every organization (none stored, served or sent), and the setting that chooses who sets them"`
 	DisableMCP           bool     `toml:"disable_mcp" flag:"disable-mcp" usage:"Turn off every organization's own MCP server (AI clients managing users and groups), and the option to switch it on"`
+	FindOrgByName        bool     `toml:"find_org_by_name" flag:"find-org-by-name" usage:"Let people find their organization's sign-in page from the home page by its URL name, where the organization allows it (off: the home page only says to sign in through an application)"`
 }
 
 type UI struct {

@@ -24,12 +24,47 @@ The sign-in page is `/o/<org>/login`, with `/o/<org>/account`, `/o/<org>/invite`
 `/o/<org id>/…`. `https://id.example.com/` signs no one in: it tells a signed-out visitor to start from their application or
 their organization's sign-in link, as does a page that does not exist, or an organization's when there is no such
 organization (a 404). It carries the primary organization's logo and colour, if it has them. Signed in, it is the
-account page. Administrators of the primary organization sign in at `/admin`.
+account page. Administrators of the primary organization sign in at `/admin`. A server can instead let people find
+their organization there by its name: [Finding an organization by name](#finding-an-organization-by-name) below.
 
 A browser keeps one session per organization (a cookie of its own for each): being signed in to one organization is not
 being signed in to another. The console (`/admin`) and the management API (`/api`) are the server's, not an
 organization's: they use the session of the organization they administer if the browser has one, otherwise the primary
 organization's (super admins), otherwise any other.
+
+### Finding an organization by name
+
+Some applications cannot send people to their own organization's sign-in link: one address serves every organization,
+such as an AI assistant's connector or a shared portal, and the person has to say which organization they belong to.
+Listing the organizations would show every visitor who the server's customers are. With
+`server.find_org_by_name = true` (`--find-org-by-name`, `QUISORA_FIND_ORG_BY_NAME=true`; off by default), the home
+page asks for the organization's **URL name** instead (the `acme` of `/o/acme/login`), and takes the person to the
+sign-in page of the organization that has it. The name only finds the page: the person still signs in there, under
+the organization's own rules.
+
+- **Each organization chooses** whether it can be found: its administrators switch **Find this organization by its
+  name** on its **Overview** in the console (`PUT /api/orgs/{org}/find-by-name`, never a service account but the
+  organization's owner; audited as `org.find_by_name`), and the super admins also in the organization's dialog on the
+  **Organizations** page (`find_by_name` with `PATCH /api/orgs/{org}` or `POST /api/orgs`; audited with the update,
+  `org.update`). It is off for every organization until switched on, and an organization with it off is answered as
+  one that does not exist. Without the server setting the console offers the switch nowhere, and the API refuses to
+  turn it on (it can always be turned off).
+- **What people type** is taken in any letter case. When the organization's name is the first part of its
+  application's address, people can paste that address too: of `https://acme.example.com/home`, the first label,
+  `acme`, is the name. It does not have to match; it only makes the box easier to fill in. Only the name finds an
+  organization, never its id.
+- **Nothing is listed or told.** A name that finds no organization is answered the same way whatever the reason (no
+  such organization, one that does not allow it, a typo). One address (an IPv6 /64) may make 20 lookups a minute, found
+  or not; past that even a right name is refused for the rest of the minute, and the first refusal is audited as a
+  server event (`login.limited` with `limit` `find_org`). The name is not a secret: it is in the organization's
+  sign-in link already. To stop it being found, switch it off; renaming the organization (a super admin's change,
+  which breaks bookmarked `/o/<name>/` links) changes what people type.
+- **The browser remembers** the organizations it found, the last five, and offers them as buttons above the box, with a
+  way to forget each. Nothing is chosen for the visitor: someone who works in several organizations (a help desk) picks
+  another, or types a new name. The list is a cookie only this server reads (`__Host-quisora_orgs`), and each entry is
+  bound to the name the organization had: when it is renamed, or no longer found by name, browsers no longer offer it.
+- **Signed in,** the home page still takes a name (the visitor may want another organization's sign-in) and links to
+  their account page. Each organization's session is its own, so signing in to a second one leaves the first as it is.
 
 ## Ways to sign in
 

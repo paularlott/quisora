@@ -135,6 +135,27 @@ func (m *Module) updateBranding(w http.ResponseWriter, r *http.Request) {
 	web.WriteJSON(w, http.StatusOK, m.viewOf(a, upd))
 }
 
+// putFindByName switches finding the organization by its name on the server's home page on or off (its admins; never a
+// service account but the organization's owner): {"enabled": true} or {"enabled": false}.
+func (m *Module) putFindByName(w http.ResponseWriter, r *http.Request) {
+	o, a, found := m.orgFor(w, r)
+	if !found {
+		return
+	}
+	var in struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if !web.DecodeJSON(w, r, &in) {
+		return
+	}
+	upd, err := m.s.Svc.SetFindByName(r.Context(), a, o.ID, in.Enabled)
+	if err != nil {
+		web.WriteError(w, err)
+		return
+	}
+	web.WriteJSON(w, http.StatusOK, m.viewOf(a, upd))
+}
+
 // deleteOrg deletes an organization; ?cascade=1 allows one with users (they, its groups, clients and providers stop
 // counting at once and the orphan sweep removes them). A service account (orgs:delete) names an organization it
 // created, not its own: the service decides which it may delete.

@@ -17,7 +17,8 @@ It runs on Linux, macOS and Windows. Licensed under the [Apache License 2.0](LIC
 - **Sign-in.** Passkeys (as the whole sign-in or a second factor), password plus authenticator app (TOTP), recovery
   codes for a lost second factor, codes by email as a second factor for users without an app or passkey where an organization allows it, and upstream providers per organization: Google, Microsoft, GitHub, GitLab, Auth0
   and any OpenID Connect provider. Invitation links instead of admin-set passwords. Per-organization and per-tenant
-  MFA. Guides: [docs/sign-in](docs/sign-in/README.md).
+  MFA. Optionally, people find their organization's sign-in page from the server's home page by its name, without the
+  organizations being listed. Guides: [docs/sign-in](docs/sign-in/README.md).
 - **OpenID Connect and OAuth 2.** Authorization code with PKCE, refresh tokens, client credentials, introspection,
   revocation, userinfo, RP-initiated and back-channel logout, resource indicators, pushed authorization requests
   (RFC 9126), token exchange (RFC 8693), device sign-in for CLIs and TVs (RFC 8628), DPoP-bound tokens (RFC 9449), `claims` and `acr_values`, and for MCP servers and AI clients
@@ -99,7 +100,8 @@ bin/quisora serve --public-url https://localhost:8443
    prints a single-use invitation link.
 2. Open the link (accept the self-signed certificate), set a password or create a passkey, then a second factor.
 3. The admin console is at `https://localhost:8443/admin`. Users sign in through their application, or their organization's sign-in
-   page, `/o/<org id or name>/login`; `https://localhost:8443/` tells them so.
+   page, `/o/<org id or name>/login`; `https://localhost:8443/` tells them so, or, with `server.find_org_by_name`, takes
+   their organization's name.
 
 This runs on BadgerDB in `./data` with a self-signed certificate. For a real deployment, set:
 

@@ -1,0 +1,35 @@
+{{template "auth" .}}
+{{define "content"}}
+{{/* The home page that finds organizations by name (server.find_org_by_name, internal/login/findorg.go): the
+     organizations found in this browser before, then the box for a name. Nothing is chosen for the visitor: someone
+     who works in several organizations picks one, or types another name. */}}
+<div x-data="findOrg" class="stack">
+  <div>
+    <h1 class="page-title">Sign in</h1>
+    <p class="page-sub">{{if .Data.Recent}}Choose your organization, or enter its name.{{else}}Enter your organization's name to go to its sign-in page.{{end}}</p>
+  </div>
+
+  {{if .Data.Recent}}
+  <div class="flex flex-col gap-2" data-recent>
+    <h2 class="label" id="recent-h">Used in this browser</h2>
+    <ul class="org-picks" role="list" aria-labelledby="recent-h">
+      {{range .Data.Recent}}<li class="org-pick">
+        <a class="org-pick-link" href="{{.Href}}"><span class="avatar" aria-hidden="true">{{.Initial}}</span><span class="org-pick-name">{{.Display}}</span></a>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Forget {{.Display}} in this browser" data-id="{{.ID}}" @click="forget">{{template "icon" "x"}}</button>
+      </li>
+      {{end}}
+    </ul>
+    <div class="divider" aria-hidden="true">or enter a name</div>
+  </div>
+  {{end}}
+
+  <noscript><div class="alert alert-warning">{{template "icon" "alert"}}<span>Finding your organization by its name needs JavaScript.{{if .Data.Recent}} The organizations above work without it.{{end}}</span></div></noscript>
+
+  <form class="stack" @submit.prevent="submit" novalidate>
+    {{template "field" (dict "name" "name" "label" "Organization" "required" true "autofocus" (not .Data.Recent) "autocomplete" "off" "help" "Its short name, which your administrator can give you. It is often the first part of your application's address, such as acme in acme.example.com, and you can paste that address here.")}}
+    <button type="submit" class="btn btn-primary w-full" :aria-busy="busyAttr" :disabled="busy"><span class="spinner" x-show="busy" x-cloak aria-hidden="true"></span><span>Continue</span></button>
+  </form>
+
+  {{with .Data.Account}}<p class="help text-center">You're signed in. <a href="{{.}}">Go to your account</a></p>{{end}}
+</div>
+{{end}}

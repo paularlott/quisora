@@ -55,6 +55,14 @@
   </section>
   {{end}}
 
+  {{if and .IsAdmin .Site.FindOrgs}}
+  <section class="glass-card" aria-labelledby="find-h" x-data="adminFindByName" data-api="{{.Data.API}}" x-show="loaded" x-cloak>
+    <h2 class="section-title mb-1" id="find-h">Home page</h2>
+    <p class="muted mb-4">Let people type this organization's name, <code class="mono">{{.Data.OrgName}}</code>, on the server's <a href="/">home page</a> to go to its sign-in page. The home page lists no organization, so only people who know the name find it there, and they still have to sign in. If the name is the first part of your application's address (<span class="mono">{{.Data.OrgName}}.example.com</span>), people can paste that address instead.</p>
+    {{template "check-field" (dict "name" "find_by_name" "label" "Find this organization by its name" "switch" true "disabled" "busy" "help" "Off, the home page answers the name as one that does not exist. Renaming the organization changes what people type, and browsers that remembered it forget it.")}}
+  </section>
+  {{end}}
+
   <section class="glass-card" aria-labelledby="addr-h">
     <h2 class="section-title mb-1" id="addr-h">Addresses</h2>
     <p class="muted mb-4">To share and to configure. Applications find every other endpoint at the discovery URL; some ask for it, others for the issuer and add the rest themselves.</p>

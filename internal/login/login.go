@@ -146,6 +146,8 @@ func (m *Module) Register(s *web.Server) {
 	}
 	// pages
 	mux.Handle("GET /{$}", s.WithSession(http.HandlerFunc(m.landing)))
+	mux.Handle("POST /api-internal/find-org", http.HandlerFunc(m.findOrg))
+	mux.Handle("POST /api-internal/find-org/forget", http.HandlerFunc(m.forgetOrg))
 	inOrg("GET /login", s.WithSession(http.HandlerFunc(m.loginPage)))
 	inOrg("GET /login/provider/{id}", http.HandlerFunc(m.providerStart))
 	inOrg("GET /login/callback/{provider}", http.HandlerFunc(m.providerCallback))

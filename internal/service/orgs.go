@@ -81,6 +81,9 @@ type OrgInput struct {
 	ServiceAccount *ServiceAccountInput `json:"service_account"`
 	// Branding, when creating an organization, is its logo and primary colour (later, UpdateBranding changes them).
 	Branding *BrandingInput `json:"branding"`
+	// FindByName lets the server's home page find the organization by its name (model.Org.FindByName): super admins
+	// here, its administrators too through SetFindByName. Left out, it stays as it is (off for a new organization).
+	FindByName *bool `json:"find_by_name"`
 }
 
 func validateOrgName(name string) error {
@@ -245,6 +248,15 @@ func (s *Service) CreateOrgWithServiceAccount(ctx context.Context, a *Actor, in 
 		}
 		o.Settings = *in.Settings
 	}
+	if in.FindByName != nil {
+		if !a.IsSuper() {
+			return nil, nil, "", Invalid("find_by_name", "only a super admin chooses this when creating an organization: leave it out")
+		}
+		if *in.FindByName && !s.Cfg.Server.FindOrgByName {
+			return nil, nil, "", errFindOff
+		}
+		o.FindByName = *in.FindByName
+	}
 	var logo *model.OrgLogo
 	if in.Branding != nil {
 		var err error
@@ -294,7 +306,7 @@ func (s *Service) CreateOrgWithServiceAccount(ctx context.Context, a *Actor, in 
 	return o, sa, secret, nil
 }
 
-// UpdateOrg changes name, display name or settings (super admins only).
+// UpdateOrg changes name, display name, settings or whether the home page finds it by name (super admins only).
 func (s *Service) UpdateOrg(ctx context.Context, a *Actor, id string, in OrgInput) (*model.Org, error) {
 	if !a.IsSuper() {
 		return nil, ErrForbidden
@@ -322,6 +334,12 @@ func (s *Service) UpdateOrg(ctx context.Context, a *Actor, id string, in OrgInpu
 			return nil, err
 		}
 		o.Settings = *in.Settings
+	}
+	if in.FindByName != nil && *in.FindByName != o.FindByName {
+		if *in.FindByName && !s.Cfg.Server.FindOrgByName {
+			return nil, errFindOff
+		}
+		o.FindByName = *in.FindByName
 	}
 	err = s.audited(ctx, a, o.ID, "org.update", o.Name, addChanges(nil, was, o), func() error { return s.Orgs.Update(ctx, o) })
 	s.InvalidateOrgs() // the change counts at once here, as it did when this node wrote it (also a write that may have landed)
