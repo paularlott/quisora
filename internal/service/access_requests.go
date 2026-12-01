@@ -405,7 +405,7 @@ func (s *Service) ApprovalQueue(ctx context.Context, a *Actor, q store.ListQuery
 	if err != nil {
 		return nil, 0, err
 	}
-	groups, err := s.approverGroupsOf(ctx, u)
+	groups, err := s.ApproverGroupsOf(ctx, u)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -432,7 +432,7 @@ func (s *Service) GroupDecisions(ctx context.Context, a *Actor, show string, q s
 	if err != nil {
 		return nil, 0, err
 	}
-	groups, err := s.approverGroupsOf(ctx, u)
+	groups, err := s.ApproverGroupsOf(ctx, u)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -456,9 +456,9 @@ func (s *Service) GroupDecisions(ctx context.Context, a *Actor, show string, q s
 	return s.pageAcross(ctx, u.OrgID, groups, key, also, true, q)
 }
 
-// approverGroupsOf lists the ids of u's groups whose members approve access requests, in id order: every member of
+// ApproverGroupsOf lists the ids of u's groups whose members approve access requests, in id order: every member of
 // such a group sees its waiting requests and the access it gave that runs, named by a group now or not.
-func (s *Service) approverGroupsOf(ctx context.Context, u *model.User) ([]string, error) {
+func (s *Service) ApproverGroupsOf(ctx context.Context, u *model.User) ([]string, error) {
 	rg, err := s.orgRequestGroups(ctx, u.OrgID)
 	if err != nil {
 		return nil, err

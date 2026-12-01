@@ -78,6 +78,14 @@ ended early), **Denied**, or **All**, and a search finds them by the person's na
 (each by how it starts). A group that approves but that no group names any more still sees its decisions, and may end
 the access it gave; turning **Members approve access requests** off takes Approvals away from its members. When the access reaches its end, the request shows as **Expired**.
 
+The Request access and Approvals pages follow each other live, as the caller verification pages do: each person's
+browser keeps a stream open (Server-Sent Events, at `/o/<org>/api-internal/account/events`) that says only that an
+access request they made, or one their approver groups decide, changed, never what, and the page then asks again
+through the account API. An approver sees a request the moment it is sent, cancelled or ended, and the person who asked
+sees the decision the moment it is made. The Approvals page also looks again every 30 seconds, and both pages do when
+the tab comes back, for a browser or proxy that does not keep the stream open, and for someone who joined an approver
+group after opening the page.
+
 ## Ending early
 
 The person themselves (**End now** on their Request access page), a member of the approver group, a service account

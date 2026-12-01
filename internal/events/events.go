@@ -69,13 +69,15 @@ var (
 )
 
 type subscriber struct {
-	ch     chan Event
-	own    string // a person's own stream (personal.go): their user id; "" for the console's
-	orgID  string // organization the viewer administers
-	super  bool
-	actor  *service.Actor // the viewer: what of a user's records they may see is the service's rule for this actor
-	who    string         // the viewer, for the per-viewer cap
-	lagged bool           // events were dropped: the client must reload everything
+	ch  chan Event
+	own string // a person's own stream (personal.go): their user id; "" for the console's
+	// approves are the approver groups the person of an own stream is a member of (their access requests' changes)
+	approves []string
+	orgID    string // organization the viewer administers
+	super    bool
+	actor    *service.Actor // the viewer: what of a user's records they may see is the service's rule for this actor
+	who      string         // the viewer, for the per-viewer cap
+	lagged   bool           // events were dropped: the client must reload everything
 }
 
 // rules judges what an actor may see; its methods that the hub uses read no state of the service.

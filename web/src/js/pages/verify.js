@@ -10,6 +10,7 @@ import { toast, announce } from '../lib/announce.js'
 import { mix } from '../lib/mix.js'
 import { fmtDateTime } from '../lib/format.js'
 import { refetchOnReturn } from '../lib/live.js'
+import { ownStream } from '../lib/ownstream.js'
 import { withReauth } from './account.js'
 
 const enc = encodeURIComponent
@@ -19,17 +20,6 @@ const enc = encodeURIComponent
 // not there (a proxy that will not stream, or another server's change it did not hear of).
 const POLL = 10000 // the agent's page, while the customer has the code
 const WAITING_POLL = 15000 // the customer's page, while the code is to be entered
-
-// ownStream calls onChange when a verification about the person changes (or the stream was behind and missed some),
-// until close() is called.
-function ownStream(onChange) {
-  let es = null
-  try { es = new EventSource(accountApi('/events')) } catch { return () => {} }
-  es.addEventListener('change', onChange)
-  es.addEventListener('resync', onChange)
-  es.addEventListener('ended', () => es.close()) // signed out: the page's own calls say so
-  return () => es.close()
-}
 
 // The code is shown to the agent when they start a verification, and the server keeps only a hash of it: this browser
 // keeps it too, until it runs out, so a reload (or another tab) can show it again. Browser storage may be missing
@@ -96,7 +86,7 @@ export default function (Alpine) {
       this.loadToday()
       refetchOnReturn(() => this.loadToday())
       this._tick = setInterval(() => { this.now = Date.now() }, 1000)
-      this._unstream = ownStream(() => { if (this.isPending) this.poll(); this.loadToday() })
+      this._unstream = ownStream(['callverification'], () => { if (this.isPending) this.poll(); this.loadToday() })
       // their own organization to start with: most calls are about it. With no other to choose from (an agent of another
       // organization than the primary one, or no organization lets the primary's agents verify its people) the form
       // asks only for the person.
@@ -256,7 +246,7 @@ export default function (Alpine) {
       refetchOnReturn(() => this.loadWaiting())
       // who is verifying them shows as soon as the agent starts (the stream), or at the next look while the code is
       // to be entered
-      this._unstream = ownStream(() => {
+      this._unstream = ownStream(['callverification'], () => {
         if (this.showEntry) this.loadWaiting()
         window.dispatchEvent(new CustomEvent('verifications-changed'))
       })

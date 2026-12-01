@@ -107,6 +107,55 @@ test('access requests: Alan asks, Grace approves, Alan ends it; the menu shows e
   }
 })
 
+// Both pages follow the person's own stream: Grace's Approvals page shows Alan's request as soon as he sends it, his
+// Request access page her approval as soon as she gives it, and hers his ending it, each well before the pages' slow
+// looks again (30 s) and without the tab coming back.
+test('access requests: the Request access and Approvals pages update at once, side by side', async ({ page, browser, baseURL }) => {
+  const s = await setUp(page)
+  const actx = await browser.newContext({ ignoreHTTPSErrors: true, baseURL })
+  const gctx = await browser.newContext({ ignoreHTTPSErrors: true, baseURL })
+  try {
+    const alan = await actx.newPage()
+    await signIn(alan, 'user')
+    await alan.goto('/o/acme/account/requests', { waitUntil: 'load' })
+    const grace = await gctx.newPage()
+    await signIn(grace, 'manager')
+    await grace.goto('/o/acme/account/approvals', { waitUntil: 'load' })
+    await expect(grace.locator('section[aria-labelledby="waiting-h"]')).toBeVisible()
+    const name = new RegExp('Requested ' + s.tag)
+
+    // Alan asks: Grace's waiting list shows it
+    await alan.getByRole('button', { name: 'Request access' }).click()
+    const ask = alan.getByRole('dialog', { name: 'Request access' })
+    await ask.getByRole('combobox', { name: 'Tenant' }).fill('Requested ' + s.tag.slice(0, 4))
+    await ask.getByRole('option', { name }).click()
+    const from = ask.locator('#f-approvers')
+    if (await from.isVisible()) await from.selectOption({ label: s.approvers.display_name })
+    await ask.getByLabel(/Why you need it/).fill('INC-78: live')
+    await ask.getByRole('button', { name: 'Send request' }).click()
+    await expect(ask).toBeHidden()
+    const waiting = grace.locator('section[aria-labelledby="waiting-h"]').getByRole('row', { name })
+    await expect(waiting).toContainText('INC-78', { timeout: 5000 })
+
+    // Grace approves: Alan's list shows it active
+    await waiting.getByRole('button', { name: /^Approve/ }).click()
+    await grace.getByRole('dialog', { name: 'Approve the request' }).getByRole('button', { name: 'Approve' }).click()
+    const mine = alan.getByRole('row', { name })
+    await expect(mine).toContainText('Active', { timeout: 5000 })
+
+    // Alan ends it: it leaves Grace's active decisions
+    const active = grace.locator('section[aria-labelledby="decided-h"]').getByRole('row', { name })
+    await expect(active).toHaveCount(1)
+    await mine.getByRole('button', { name: /^End now: your access/ }).click()
+    await alan.getByRole('dialog', { name: 'End your access' }).getByRole('button', { name: 'End access' }).click()
+    await expect(active).toHaveCount(0, { timeout: 5000 })
+  } finally {
+    await actx.close()
+    await gctx.close()
+    await s.tearDown()
+  }
+})
+
 test('groups: an administrator turns access requests on, choosing from the groups that approve; one in use keeps approving; managers cannot add members to either group', async ({ page }) => {
   const s = await setUp(page)
   try {

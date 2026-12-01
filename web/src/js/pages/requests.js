@@ -2,7 +2,8 @@
 // requests a page at a time, cancel or end them) and the Approvals page (decide the requests your groups approve, end
 // access they gave, each list a page at a time). Both talk to the account API (session + CSRF); deciding and ending
 // someone's access ask you to confirm it is you first (withReauth). The lists are tables of their own (tableMixin) in
-// the page, told to load again by window events when the page changes something: requests-changed, approvals-changed.
+// the page, told to load again by window events when the page changes something (requests-changed, approvals-changed)
+// and by the person's own stream when a request changes elsewhere: one they made, or one their approver groups decide.
 import { ApiError, accountApi, get, post, qs } from '../lib/api.js'
 import { formMixin } from '../lib/form.js'
 import { dialogMixin } from '../lib/dialog.js'
@@ -11,7 +12,8 @@ import { tableMixin } from '../lib/table.js'
 import { toast } from '../lib/announce.js'
 import { mix } from '../lib/mix.js'
 import { fmtDateTime, relTime, isSet } from '../lib/format.js'
-import { refetchOnReturn } from '../lib/live.js'
+import { refetchOnReturn, liveRunner } from '../lib/live.js'
+import { ownStream } from '../lib/ownstream.js'
 import { withReauth } from './account.js'
 import { requestStatus } from '../lib/requeststatus.js'
 
@@ -19,7 +21,7 @@ const enc = encodeURIComponent
 const LENGTHS = { 3600: '1 hour', 14400: '4 hours', 28800: '8 hours', 86400: '1 day', 259200: '3 days', 604800: '1 week',
   1209600: '2 weeks', 2592000: '1 month' }
 const lengthText = (secs) => LENGTHS[secs] || `${Math.round(secs / 3600)} hours`
-const POLL = 30000 // the approver lists look again this often while the page is shown: requests come in meanwhile
+const POLL = 30000 // the approver lists also look again this often while the page is shown, in case the stream is not there
 
 // shape gives one of your requests its status (requestStatus) and the labels of its buttons.
 function shape(r) {
@@ -36,18 +38,21 @@ function userLink(el, id) {
 }
 
 // accountTable is a table of the account API's list at path, a page at a time, loading again on event (a window
-// event) and when the tab comes back; poll, when set, also every POLL while the page is shown.
+// event), when an access request about the person changes (their own stream: at once, once no dialog is open and they
+// are not typing) and when the tab comes back; poll, when set, also every POLL while the page is shown.
 function accountTable(path, event, poll) {
   return {
-    _poll: null,
+    _poll: null, _unstream: null,
     init() {
       this.$el.dataset.api = accountApi(path)
       refetchOnReturn(() => this.load(false, true))
       window.addEventListener(event, () => this.load())
+      const live = liveRunner(() => this.load(false, true))
+      this._unstream = ownStream(['accessrequest'], () => live.trigger())
       if (poll) this._poll = setInterval(() => { if (!document.hidden) this.load(false, true) }, POLL)
       return this.initTable()
     },
-    destroy() { clearInterval(this._poll) },
+    destroy() { clearInterval(this._poll); if (this._unstream) this._unstream() },
     get hasLoadError() { return this.loadError !== '' },
   }
 }
