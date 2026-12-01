@@ -6,7 +6,8 @@
 <div x-data="findOrg" class="stack">
   <div>
     <h1 class="page-title">Sign in</h1>
-    <p class="page-sub">{{if .Data.Recent}}Choose your organization, or enter its name.{{else}}Enter your organization's name to go to its sign-in page.{{end}}</p>
+    {{- $alone := "Enter your organization's name."}}
+    <p class="page-sub" id="find-sub" data-alone="{{$alone}}">{{if .Data.Recent}}Choose your organization, or enter its name.{{else}}{{$alone}}{{end}}</p>
   </div>
 
   {{if .Data.Recent}}

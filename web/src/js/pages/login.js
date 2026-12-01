@@ -436,7 +436,12 @@ export default function (Alpine) {
         return
       }
       if (row) row.remove()
-      if (block && !block.querySelector('li')) block.remove()
+      if (block && !block.querySelector('li')) {
+        block.remove()
+        // only the box is left: nothing to choose from any more
+        const sub = document.getElementById('find-sub')
+        if (sub?.dataset.alone) sub.textContent = sub.dataset.alone
+      }
       announce(name ? 'Forgot ' + name + ' in this browser.' : 'Forgotten in this browser.')
       document.getElementById('f-name')?.focus()
     },

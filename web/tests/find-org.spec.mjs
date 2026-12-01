@@ -6,6 +6,8 @@ import { signIn, apiCall, axe, fmt } from './helpers.mjs'
 
 const API = '/api/orgs/acme'
 const box = (page) => page.getByRole('textbox', { name: 'Organization', exact: true })
+const choose = 'Choose your organization, or enter its name.'
+const enter = "Enter your organization's name."
 
 test.describe.configure({ mode: 'serial' })
 
@@ -15,6 +17,7 @@ test('the home page finds an organization by its name, and remembers it', async 
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await expect(box(page)).toBeFocused()
   await expect(page.getByText('Used in this browser')).toHaveCount(0)
+  await expect(page.locator('#find-sub')).toHaveText(enter)
 
   // a name that finds no organization: said next to the box, which keeps focus
   await box(page).fill('no-such-org')
@@ -34,16 +37,18 @@ test('the home page finds an organization by its name, and remembers it', async 
   const link = page.getByRole('link', { name: 'Acme Corporation' })
   await expect(link).toBeVisible()
   await expect(box(page)).toBeVisible()
+  await expect(page.locator('#find-sub')).toHaveText(choose)
   const r = await axe(page, { include: 'main' })
   expect(r.violations.length, fmt(r.violations)).toBe(0)
   await link.click()
   await page.waitForURL(/\/o\/[^/]+\/login$/)
 
-  // forgotten: the row and the list go, and the box has focus
+  // forgotten: the row and the list go, nothing is left to choose, and the box has focus
   await page.goto('/', { waitUntil: 'load' })
   await page.getByRole('button', { name: 'Forget Acme Corporation in this browser' }).click()
   await expect(page.getByRole('link', { name: 'Acme Corporation' })).toHaveCount(0)
   await expect(page.getByText('Used in this browser')).toHaveCount(0)
+  await expect(page.locator('#find-sub')).toHaveText(enter)
   await expect(box(page)).toBeFocused()
   await page.reload({ waitUntil: 'load' })
   await expect(page.getByRole('link', { name: 'Acme Corporation' })).toHaveCount(0)
