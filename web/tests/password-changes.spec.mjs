@@ -2,7 +2,7 @@
 // dialog and its overview shows it; an administrator asks a user for a new password on their page (and stops asking);
 // a sign-in held for a new password asks for one, with the reason, before it goes on.
 import { test, expect } from '@playwright/test'
-import { signIn, apiCall, axe, fmt } from './helpers.mjs'
+import { signIn, apiCall, axe, fmt, orgTab } from './helpers.mjs'
 
 // Northwind, not acme: org-policy.spec.mjs changes acme's settings, and the two files may run at once.
 const API = '/api/orgs/northwind'
@@ -16,6 +16,7 @@ test('a super admin sets password expiry, and the overview shows it', async ({ p
   try {
     await page.getByRole('button', { name: 'Edit Northwind Traders' }).click()
     const dlg = page.getByRole('dialog', { name: 'Edit organization' })
+    await orgTab(dlg, 'Passwords')
     const days = dlg.getByLabel('Passwords expire after (days)')
     const skip = dlg.getByRole('switch', { name: /Not when a second factor is used/ })
     await expect(days).toHaveValue(String(before.password_max_age_days || ''))
@@ -102,7 +103,7 @@ test('a sign-in held for a new password asks for one before it goes on', async (
 
   await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible()
   await expect(page.getByText('Your password has expired. Choose a new one to finish signing in.')).toBeVisible()
-  await expect(page.locator('#h-npassword')).toHaveText('At least 15 characters. Not the one you just used.')
+  await expect(page.locator('#h-npassword')).toHaveText(/^At least \d+ characters\. Not the one you just used\.$/) // acme's length: org-policy.spec.mjs may be changing it
   await expect(page.locator('#f-npassword')).toBeFocused()
   const r = await axe(page)
   expect(r.violations.length, fmt(r.violations)).toBe(0)

@@ -564,6 +564,12 @@
   .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.25rem 0.75rem 1.5rem; }
   .dialog-title { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.3; }
   .dialog-body { padding: 0.5rem 1.5rem 1rem; display: flex; flex-direction: column; gap: 1.1rem; }
+  /* A dialog split into tabs (the organization dialog): each panel's groups are set apart by a rule and more space,
+     so one group's last help text does not run into the next group's heading. */
+  .dialog-tabpanel { display: flex; flex-direction: column; gap: 1.5rem; padding-top: 0.25rem; }
+  .dialog-tabpanel > fieldset.fieldset + fieldset.fieldset { border-top: 1px solid var(--edge); padding-top: 1.25rem; }
+  /* floated, a legend is not drawn in the fieldset's border (the rule above stays whole) and is a flex item like the rest */
+  .dialog-tabpanel > fieldset.fieldset > legend { font-size: 0.9375rem; float: left; width: 100%; margin-bottom: 0; }
   .dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; padding: 0.75rem 1.5rem 1.5rem; }
   @media (prefers-reduced-motion: no-preference) {
     .dialog[open] .dialog-panel { animation: dlg-in 0.32s cubic-bezier(.2, 1.1, .3, 1); }

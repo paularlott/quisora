@@ -44,147 +44,107 @@
     {{template "pager"}}
   </section>
 
-  {{template "dialog-start" (dict "id" "org-dialog" "title" "Organization" "titleBind" "dialogTitle")}}
+  {{template "dialog-start" (dict "id" "org-dialog" "size" "lg" "title" "Organization" "titleBind" "dialogTitle")}}
   <form @submit.prevent="submit" novalidate>
     <div class="dialog-body">
       {{template "edit-notice"}}
-      <div class="field-row">
-        {{template "field" (dict "name" "display_name" "label" "Display name" "autofocus" true "autocomplete" "off" "help" "Shown to people on the sign-in page.")}}
-        {{template "field" (dict "name" "name" "label" "URL name" "required" true "autocomplete" "off" "help" "Lowercase letters, digits and hyphens. Used in the organization's addresses, e.g. /o/acme/login. Changing it breaks bookmarked sign-in links.")}}
+      <div class="tabs" role="tablist" aria-label="Organization settings" x-ref="orgTabs">
+        <button type="button" role="tab" class="tab" id="org-tab-general" aria-controls="org-panel-general" :aria-selected="tabs.general.selected" :tabindex="tabs.general.tabindex" data-tab="general" @click="selectOrgTab" @keydown="orgTabKey">General</button>
+        <button type="button" role="tab" class="tab" id="org-tab-signin" aria-controls="org-panel-signin" :aria-selected="tabs.signin.selected" :tabindex="tabs.signin.tabindex" data-tab="signin" @click="selectOrgTab" @keydown="orgTabKey">Sign-in</button>
+        <button type="button" role="tab" class="tab" id="org-tab-passwords" aria-controls="org-panel-passwords" :aria-selected="tabs.passwords.selected" :tabindex="tabs.passwords.tabindex" data-tab="passwords" @click="selectOrgTab" @keydown="orgTabKey">Passwords</button>
+        <button type="button" role="tab" class="tab" id="org-tab-sessions" aria-controls="org-panel-sessions" :aria-selected="tabs.sessions.selected" :tabindex="tabs.sessions.tabindex" data-tab="sessions" @click="selectOrgTab" @keydown="orgTabKey">Sessions</button>
+        <button type="button" role="tab" class="tab" id="org-tab-tokens" aria-controls="org-panel-tokens" :aria-selected="tabs.tokens.selected" :tabindex="tabs.tokens.tabindex" data-tab="tokens" @click="selectOrgTab" @keydown="orgTabKey">API tokens</button>
+        <button type="button" role="tab" class="tab" id="org-tab-verify" aria-controls="org-panel-verify" :aria-selected="tabs.verify.selected" :tabindex="tabs.verify.tabindex" data-tab="verify" @click="selectOrgTab" @keydown="orgTabKey">Caller verification</button>
+        <button type="button" role="tab" class="tab" id="org-tab-branding" aria-controls="org-panel-branding" :aria-selected="tabs.branding.selected" :tabindex="tabs.branding.tabindex" data-tab="branding" @click="selectOrgTab" @keydown="orgTabKey">Branding</button>
       </div>
-
-      <fieldset class="fieldset" aria-describedby="h-org-methods">
-        <legend>Sign-in methods</legend>
-        <p class="help" id="h-org-methods">These apply to the whole organization. Tenants can narrow them for their applications, but never switch on a method that is off here.</p>
-        <div class="field-row">
-          {{template "check-field" (dict "name" "password_login" "label" "Password" "switch" true "help" "Users sign in with their email address and a password.")}}
-          {{template "check-field" (dict "name" "password_reset" "label" "Allow password reset" "switch" true "disabled" "resetOff" "help" "Users who forget their password can have a reset link emailed to them.")}}
-        </div>
-        {{template "check-field" (dict "name" "passkey_login" "label" "Passkeys" "switch" true "help" "Users sign in with a passkey: fingerprint, face, or a security key.")}}
-        <div class="alert alert-warning" x-show="noMethod" x-cloak>{{template "icon" "alert"}}<span>With both switched off, users can only sign in through an upstream provider.</span></div>
-        {{template "check-field" (dict "name" "require_mfa" "label" "Require a second factor" "switch" true "help" "Password sign-ins must also enter a one-time code from an Authenticator App.")}}
-        {{template "check-field" (dict "name" "email_codes" "label" "Allow codes by email as a second factor" "switch" true "disabled" "emailCodesOff" "note" "emailCodesNote" "help" "Users without an Authenticator App or passkey get a code emailed to their verified address instead of setting one up. Weaker than an app or a passkey: anyone who can read the mailbox can use it. Never for managers and administrators.")}}
-      </fieldset>
-
-      <fieldset class="fieldset">
-        <legend>Passwords and lockout</legend>
-        <div class="field-row">
+      <div class="dialog-tabpanel" role="tabpanel" id="org-panel-general" aria-labelledby="org-tab-general" x-show="tabs.general.shown">
+        <fieldset class="fieldset">
+          <legend>Name</legend>
+          <div class="field-row">
+            {{template "field" (dict "name" "display_name" "label" "Display name" "autofocus" true "autocomplete" "off" "help" "Shown to people on the sign-in page.")}}
+            {{template "field" (dict "name" "name" "label" "URL name" "required" true "autocomplete" "off" "help" "Lowercase letters, digits and hyphens. Used in the organization's addresses, e.g. /o/acme/login. Changing it breaks bookmarked sign-in links.")}}
+          </div>
+        </fieldset>
+        {{if .Site.Pictures}}
+        <fieldset class="fieldset">
+          <legend>Profile pictures</legend>
           <div class="field">
-            <label class="label" for="f-password_min_length">Shortest password (characters)</label>
-            <input class="input" id="f-password_min_length" name="password_min_length" type="number" min="8" max="64" step="1" inputmode="numeric" x-model="form.password_min_length" :aria-invalid="invalid.password_min_length" aria-describedby="e-password_min_length h-password_min_length">
-            <p class="help" id="h-password_min_length" x-text="help.password_min_length"></p>
-            <p class="field-error" id="e-password_min_length" x-text="errors.password_min_length"></p>
+            <label class="label sr-only" for="f-pictures">Profile pictures</label>
+            <select class="select" id="f-pictures" name="pictures" x-model="form.pictures" aria-describedby="h-pictures">
+              <option value="everyone">Everyone sets their own</option>
+              <option value="admins">Only administrators</option>
+              <option value="off">Off</option>
+            </select>
+            <p class="help" id="h-pictures">With only administrators, people cannot change their own picture; administrators, the directory (SCIM) and sign-in providers still can. Off deletes the pictures held and stops sending them to applications.</p>
           </div>
-          <div class="field">
-            <label class="label" for="f-password_max_age_days">Passwords expire after (days)</label>
-            <input class="input" id="f-password_max_age_days" name="password_max_age_days" type="number" min="1" max="3650" step="1" inputmode="numeric" x-model="form.password_max_age_days" :aria-invalid="invalid.password_max_age_days" aria-describedby="e-password_max_age_days h-password_max_age_days">
-            <p class="help" id="h-password_max_age_days">1 to 3650. Leave empty for passwords that never expire (the default, and what NIST SP 800-63B advises: forced changes lead to weaker passwords). An expired password still signs in once, and then its owner must choose a new one.</p>
-            <p class="field-error" id="e-password_max_age_days" x-text="errors.password_max_age_days"></p>
+        </fieldset>
+        {{end}}
+        {{if .Site.FindOrgs}}
+        <fieldset class="fieldset">
+          <legend>Home page</legend>
+          {{template "check-field" (dict "name" "find_by_name" "label" "Find this organization by its name" "switch" true "help" "People type the organization's name, as in its addresses (/o/acme/login), on the server's home page to go to its sign-in page. Off, the home page answers the name as one that does not exist. Its administrators can switch this too.")}}
+        </fieldset>
+        {{end}}
+        {{if .Site.MCP}}
+        <fieldset class="fieldset">
+          <legend>AI assistants</legend>
+          {{template "check-field" (dict "name" "mcp_server" "label" "MCP server" "switch" true "help" "Managers and administrators can let AI clients such as Claude manage users and groups. Requires a passkey or an authenticator code.")}}
+        </fieldset>
+        {{end}}
+      </div>
+      <div class="dialog-tabpanel" role="tabpanel" id="org-panel-signin" aria-labelledby="org-tab-signin" x-show="tabs.signin.shown" x-cloak>
+        <fieldset class="fieldset" aria-describedby="h-org-methods">
+          <legend>Sign-in methods</legend>
+          <p class="help" id="h-org-methods">These apply to the whole organization. Tenants can narrow them for their applications, but never switch on a method that is off here.</p>
+          <div class="field-row">
+            {{template "check-field" (dict "name" "password_login" "label" "Password" "switch" true "help" "Users sign in with their email address and a password.")}}
+            {{template "check-field" (dict "name" "password_reset" "label" "Allow password reset" "switch" true "disabled" "resetOff" "help" "Users who forget their password can have a reset link emailed to them.")}}
           </div>
-        </div>
-        {{template "check-field" (dict "name" "password_max_age_skip_mfa" "label" "Not when a second factor is used" "switch" true "disabled" "maxAgeOff" "help" "Passwords do not expire for sign-ins that also use an Authenticator App, a passkey or an emailed code.")}}
-        <div class="field-row">
-          <div class="field">
-            <label class="label" for="f-lockout_attempts">Attempts before locking</label>
-            <input class="input" id="f-lockout_attempts" name="lockout_attempts" type="number" min="1" max="100" step="1" inputmode="numeric" x-model="form.lockout_attempts" :aria-invalid="invalid.lockout_attempts" aria-describedby="e-lockout_attempts h-lockout_attempts">
-            <p class="help" id="h-lockout_attempts" x-text="help.lockout_attempts"></p>
-            <p class="field-error" id="e-lockout_attempts" x-text="errors.lockout_attempts"></p>
+          {{template "check-field" (dict "name" "passkey_login" "label" "Passkeys" "switch" true "help" "Users sign in with a passkey: fingerprint, face, or a security key.")}}
+          <div class="alert alert-warning" x-show="noMethod" x-cloak>{{template "icon" "alert"}}<span>With both switched off, users can only sign in through an upstream provider.</span></div>
+          {{template "check-field" (dict "name" "require_mfa" "label" "Require a second factor" "switch" true "help" "Password sign-ins must also enter a one-time code from an Authenticator App.")}}
+          {{template "check-field" (dict "name" "email_codes" "label" "Allow codes by email as a second factor" "switch" true "disabled" "emailCodesOff" "note" "emailCodesNote" "help" "Users without an Authenticator App or passkey get a code emailed to their verified address instead of setting one up. Weaker than an app or a passkey: anyone who can read the mailbox can use it. Never for managers and administrators.")}}
+        </fieldset>
+      </div>
+      <div class="dialog-tabpanel" role="tabpanel" id="org-panel-passwords" aria-labelledby="org-tab-passwords" x-show="tabs.passwords.shown" x-cloak>
+        <fieldset class="fieldset">
+          <legend>Passwords</legend>
+          <div class="field-row">
+            <div class="field">
+              <label class="label" for="f-password_min_length">Shortest password (characters)</label>
+              <input class="input" id="f-password_min_length" name="password_min_length" type="number" min="8" max="64" step="1" inputmode="numeric" x-model="form.password_min_length" :aria-invalid="invalid.password_min_length" aria-describedby="e-password_min_length h-password_min_length">
+              <p class="help" id="h-password_min_length" x-text="help.password_min_length"></p>
+              <p class="field-error" id="e-password_min_length" x-text="errors.password_min_length"></p>
+            </div>
+            <div class="field">
+              <label class="label" for="f-password_max_age_days">Passwords expire after (days)</label>
+              <input class="input" id="f-password_max_age_days" name="password_max_age_days" type="number" min="1" max="3650" step="1" inputmode="numeric" x-model="form.password_max_age_days" :aria-invalid="invalid.password_max_age_days" aria-describedby="e-password_max_age_days h-password_max_age_days">
+              <p class="help" id="h-password_max_age_days">1 to 3650. Leave empty for passwords that never expire (the default, and what NIST SP 800-63B advises: forced changes lead to weaker passwords). An expired password still signs in once, and then its owner must choose a new one.</p>
+              <p class="field-error" id="e-password_max_age_days" x-text="errors.password_max_age_days"></p>
+            </div>
           </div>
-          <div class="field">
-            <label class="label" for="f-lockout_minutes">Locked for (minutes)</label>
-            <input class="input" id="f-lockout_minutes" name="lockout_minutes" type="number" min="1" max="1440" step="1" inputmode="numeric" x-model="form.lockout_minutes" :aria-invalid="invalid.lockout_minutes" aria-describedby="e-lockout_minutes h-lockout_minutes">
-            <p class="help" id="h-lockout_minutes" x-text="help.lockout_minutes"></p>
-            <p class="field-error" id="e-lockout_minutes" x-text="errors.lockout_minutes"></p>
+          {{template "check-field" (dict "name" "password_max_age_skip_mfa" "label" "Not when a second factor is used" "switch" true "disabled" "maxAgeOff" "help" "Passwords do not expire for sign-ins that also use an Authenticator App, a passkey or an emailed code.")}}
+        </fieldset>
+        <fieldset class="fieldset">
+          <legend>Lockout</legend>
+          <p class="help">Wrong passwords or codes in a row lock the account for a while.</p>
+          <div class="field-row">
+            <div class="field">
+              <label class="label" for="f-lockout_attempts">Attempts before locking</label>
+              <input class="input" id="f-lockout_attempts" name="lockout_attempts" type="number" min="1" max="100" step="1" inputmode="numeric" x-model="form.lockout_attempts" :aria-invalid="invalid.lockout_attempts" aria-describedby="e-lockout_attempts h-lockout_attempts">
+              <p class="help" id="h-lockout_attempts" x-text="help.lockout_attempts"></p>
+              <p class="field-error" id="e-lockout_attempts" x-text="errors.lockout_attempts"></p>
+            </div>
+            <div class="field">
+              <label class="label" for="f-lockout_minutes">Locked for (minutes)</label>
+              <input class="input" id="f-lockout_minutes" name="lockout_minutes" type="number" min="1" max="1440" step="1" inputmode="numeric" x-model="form.lockout_minutes" :aria-invalid="invalid.lockout_minutes" aria-describedby="e-lockout_minutes h-lockout_minutes">
+              <p class="help" id="h-lockout_minutes" x-text="help.lockout_minutes"></p>
+              <p class="field-error" id="e-lockout_minutes" x-text="errors.lockout_minutes"></p>
+            </div>
           </div>
-        </div>
-      </fieldset>
-
-      <fieldset class="fieldset">
-        <legend>Application sign-ins</legend>
-        <div class="field">
-          <label class="label" for="f-grants_per_user">Most kept per person</label>
-          <input class="input" id="f-grants_per_user" name="grants_per_user" type="number" min="10" max="100000" step="1" inputmode="numeric" x-model="form.grants_per_user" :aria-invalid="invalid.grants_per_user" aria-describedby="e-grants_per_user h-grants_per_user">
-          <p class="help" id="h-grants_per_user" x-text="help.grants_per_user"></p>
-          <p class="field-error" id="e-grants_per_user" x-text="errors.grants_per_user"></p>
-        </div>
-      </fieldset>
-
-      {{if .Site.Pictures}}
-      <fieldset class="fieldset">
-        <legend>Profile pictures</legend>
-        <div class="field">
-          <label class="label sr-only" for="f-pictures">Profile pictures</label>
-          <select class="select" id="f-pictures" name="pictures" x-model="form.pictures" aria-describedby="h-pictures">
-            <option value="everyone">Everyone sets their own</option>
-            <option value="admins">Only administrators</option>
-            <option value="off">Off</option>
-          </select>
-          <p class="help" id="h-pictures">With only administrators, people cannot change their own picture; administrators, the directory (SCIM) and sign-in providers still can. Off deletes the pictures held and stops sending them to applications.</p>
-        </div>
-      </fieldset>
-      {{end}}
-
-      <fieldset class="fieldset">
-        <legend>API tokens for applications</legend>
-        <div class="field">
-          <label class="label" for="f-api_tokens">Who may make them</label>
-          <select class="select" id="f-api_tokens" name="api_tokens" x-model="form.api_tokens" aria-describedby="h-api_tokens">
-            <option value="off">Nobody</option>
-            <option value="groups" :disabled="groupsUnavailable" x-text="groupsOption">Members of chosen groups</option>
-            <option value="everyone">Everyone in the organization</option>
-          </select>
-          <p class="help" id="h-api_tokens">Personal API tokens that the organization's own applications check through Quisora; an application also has to accept them in its own settings. Tokens for SCIM and the administration API follow people's roles, whatever is chosen here. Tokens already made are kept: turning this off stops them working, and turning it on again brings them back.</p>
-        </div>
-        {{template "picker-chips" (dict "id" "f-api_group" "list" "api-group-picks" "label" "Groups" "listLabel" "Groups" "placeholder" "Type a group name" "chips" "groupChips" "chipsLabel" "Groups that may make API tokens" "remove" "removeGroup" "show" "groupsMode" "help" "Anyone in a chosen group may make API tokens, including people who join later.")}}
-        <div class="field-row">
-          <div class="field">
-            <label class="label" for="f-api_token_max_days">Longest lifetime (days)</label>
-            <input class="input" id="f-api_token_max_days" name="api_token_max_days" type="number" min="1" max="3650" step="1" inputmode="numeric" x-model="form.api_token_max_days" :disabled="form.api_token_no_limit" :aria-invalid="invalid.api_token_max_days" aria-describedby="e-api_token_max_days h-api_token_max_days">
-            <p class="help" id="h-api_token_max_days" x-text="help.api_token_max_days"></p>
-            <p class="field-error" id="e-api_token_max_days" x-text="errors.api_token_max_days"></p>
-          </div>
-          <div class="field field-beside">
-            <label class="check" for="f-api_token_no_limit">
-              <input type="checkbox" role="switch" class="switch" id="f-api_token_no_limit" name="api_token_no_limit" x-model="form.api_token_no_limit" aria-describedby="h-api_token_no_limit e-api_token_no_limit">
-              <span class="check-text">No limit</span>
-            </label>
-            <p class="help" id="h-api_token_no_limit">Tokens may last forever.</p>
-            <p class="field-error" id="e-api_token_no_limit" x-text="errors.api_token_no_limit"></p>
-          </div>
-        </div>
-      </fieldset>
-
-      <fieldset class="fieldset">
-        <legend>Caller verification</legend>
-        <p class="help mb-2" x-show="!isEdit">Set up once the organization exists.</p>
-        <div class="stack" x-show="isEdit">
-          {{template "check-field" (dict "name" "verify_callers" "label" "Agents can verify callers" "switch" true "help" "Members of the chosen groups can confirm a caller is the account holder. Only administrators change who is in those groups.")}}
-          <div x-show="form.verify_callers" x-cloak>
-            <ul class="tag-list mb-2" aria-label="Agent groups" x-show="verifyGroupChips.length > 0" x-cloak>
-              <template x-for="c in verifyGroupChips" :key="c.id"><li class="tag-chip"><span class="tag-chip-text" x-text="c.name"></span><button type="button" class="tag-chip-x" :aria-label="c.removeLabel" :data-id="c.id" @click="removeVerifyGroup">{{template "icon" "x"}}</button></li></template>
-            </ul>
-            {{template "combo-field" (dict "name" "vf_group" "label" "Agent groups" "placeholder" "Type a group name to add it" "help" "Members of these groups see Verify a caller in their account menu.")}}
-          </div>
-          {{template "check-field" (dict "name" "verified_by_primary" "label" "Let the primary organization’s agents verify this organization’s people" "switch" true "show" "notPrimary" "help" "Agents of the primary organization can find this organization’s people by name or email and verify them on a call.")}}
-        </div>
-      </fieldset>
-
-      {{if .Site.FindOrgs}}
-      <fieldset class="fieldset">
-        <legend>Home page</legend>
-        {{template "check-field" (dict "name" "find_by_name" "label" "Find this organization by its name" "switch" true "help" "People type the organization's name, as in its addresses (/o/acme/login), on the server's home page to go to its sign-in page. Off, the home page answers the name as one that does not exist. Its administrators can switch this too.")}}
-      </fieldset>
-      {{end}}
-
-      {{if .Site.MCP}}
-      <fieldset class="fieldset">
-        <legend>AI assistants</legend>
-        {{template "check-field" (dict "name" "mcp_server" "label" "MCP server" "switch" true "help" "Managers and administrators can let AI clients such as Claude manage users and groups. Requires a passkey or an authenticator code.")}}
-      </fieldset>
-      {{end}}
-
-      <fieldset class="fieldset">
-        <legend>Sessions</legend>
+        </fieldset>
+      </div>
+      <div class="dialog-tabpanel" role="tabpanel" id="org-panel-sessions" aria-labelledby="org-tab-sessions" x-show="tabs.sessions.shown" x-cloak>
         <fieldset class="fieldset">
           <legend>Everyone</legend>
           <div class="field-row">
@@ -219,13 +179,71 @@
             </div>
           </div>
         </fieldset>
-      </fieldset>
-
-      <fieldset class="fieldset" aria-describedby="h-org-branding">
-        <legend>Branding</legend>
-        <p class="help" id="h-org-branding">Change how the organization's sign-in pages and console look to its users. If there's no logo, the server's logo and name are used.</p>
-        {{template "branding-fields"}}
-      </fieldset>
+        <fieldset class="fieldset">
+          <legend>Application sign-ins</legend>
+          <p class="help">Each application a person signs in to keeps a grant that lets it stay signed in.</p>
+          <div class="field">
+            <label class="label" for="f-grants_per_user">Most kept per person</label>
+            <input class="input" id="f-grants_per_user" name="grants_per_user" type="number" min="10" max="100000" step="1" inputmode="numeric" x-model="form.grants_per_user" :aria-invalid="invalid.grants_per_user" aria-describedby="e-grants_per_user h-grants_per_user">
+            <p class="help" id="h-grants_per_user" x-text="help.grants_per_user"></p>
+            <p class="field-error" id="e-grants_per_user" x-text="errors.grants_per_user"></p>
+          </div>
+        </fieldset>
+      </div>
+      <div class="dialog-tabpanel" role="tabpanel" id="org-panel-tokens" aria-labelledby="org-tab-tokens" x-show="tabs.tokens.shown" x-cloak>
+        <fieldset class="fieldset">
+          <legend>API tokens for applications</legend>
+          <div class="field">
+            <label class="label" for="f-api_tokens">Who may make them</label>
+            <select class="select" id="f-api_tokens" name="api_tokens" x-model="form.api_tokens" aria-describedby="h-api_tokens">
+              <option value="off">Nobody</option>
+              <option value="groups" :disabled="groupsUnavailable" x-text="groupsOption">Members of chosen groups</option>
+              <option value="everyone">Everyone in the organization</option>
+            </select>
+            <p class="help" id="h-api_tokens">Personal API tokens that the organization's own applications check through Quisora; an application also has to accept them in its own settings. Tokens for SCIM and the administration API follow people's roles, whatever is chosen here. Tokens already made are kept: turning this off stops them working, and turning it on again brings them back.</p>
+          </div>
+          {{template "picker-chips" (dict "id" "f-api_group" "list" "api-group-picks" "label" "Groups" "listLabel" "Groups" "placeholder" "Type a group name" "chips" "groupChips" "chipsLabel" "Groups that may make API tokens" "remove" "removeGroup" "show" "groupsMode" "help" "Anyone in a chosen group may make API tokens, including people who join later.")}}
+          <div class="field-row">
+            <div class="field">
+              <label class="label" for="f-api_token_max_days">Longest lifetime (days)</label>
+              <input class="input" id="f-api_token_max_days" name="api_token_max_days" type="number" min="1" max="3650" step="1" inputmode="numeric" x-model="form.api_token_max_days" :disabled="form.api_token_no_limit" :aria-invalid="invalid.api_token_max_days" aria-describedby="e-api_token_max_days h-api_token_max_days">
+              <p class="help" id="h-api_token_max_days" x-text="help.api_token_max_days"></p>
+              <p class="field-error" id="e-api_token_max_days" x-text="errors.api_token_max_days"></p>
+            </div>
+            <div class="field field-beside">
+              <label class="check" for="f-api_token_no_limit">
+                <input type="checkbox" role="switch" class="switch" id="f-api_token_no_limit" name="api_token_no_limit" x-model="form.api_token_no_limit" aria-describedby="h-api_token_no_limit e-api_token_no_limit">
+                <span class="check-text">No limit</span>
+              </label>
+              <p class="help" id="h-api_token_no_limit">Tokens may last forever.</p>
+              <p class="field-error" id="e-api_token_no_limit" x-text="errors.api_token_no_limit"></p>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      <div class="dialog-tabpanel" role="tabpanel" id="org-panel-verify" aria-labelledby="org-tab-verify" x-show="tabs.verify.shown" x-cloak>
+        <fieldset class="fieldset">
+          <legend>Caller verification</legend>
+          <p class="help mb-2" x-show="!isEdit">Set up once the organization exists.</p>
+          <div class="stack" x-show="isEdit">
+            {{template "check-field" (dict "name" "verify_callers" "label" "Agents can verify callers" "switch" true "help" "Members of the chosen groups can confirm a caller is the account holder. Only administrators change who is in those groups.")}}
+            <div x-show="form.verify_callers" x-cloak>
+              <ul class="tag-list mb-2" aria-label="Agent groups" x-show="verifyGroupChips.length > 0" x-cloak>
+                <template x-for="c in verifyGroupChips" :key="c.id"><li class="tag-chip"><span class="tag-chip-text" x-text="c.name"></span><button type="button" class="tag-chip-x" :aria-label="c.removeLabel" :data-id="c.id" @click="removeVerifyGroup">{{template "icon" "x"}}</button></li></template>
+              </ul>
+              {{template "combo-field" (dict "name" "vf_group" "label" "Agent groups" "placeholder" "Type a group name to add it" "help" "Members of these groups see Verify a caller in their account menu.")}}
+            </div>
+            {{template "check-field" (dict "name" "verified_by_primary" "label" "Let the primary organization’s agents verify this organization’s people" "switch" true "show" "notPrimary" "help" "Agents of the primary organization can find this organization’s people by name or email and verify them on a call.")}}
+          </div>
+        </fieldset>
+      </div>
+      <div class="dialog-tabpanel" role="tabpanel" id="org-panel-branding" aria-labelledby="org-tab-branding" x-show="tabs.branding.shown" x-cloak>
+        <fieldset class="fieldset" aria-describedby="h-org-branding">
+          <legend>Branding</legend>
+          <p class="help" id="h-org-branding">Change how the organization's sign-in pages and console look to its users. If there's no logo, the server's logo and name are used.</p>
+          {{template "branding-fields"}}
+        </fieldset>
+      </div>
     </div>
     {{template "form-foot" (dict "label" "submitLabel" "default" "Save")}}
   </form>

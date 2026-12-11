@@ -5,6 +5,7 @@ import { tableMixin } from '../lib/table.js'
 import { formMixin, lines } from '../lib/form.js'
 import { dialogMixin } from '../lib/dialog.js'
 import { focusWhenShown } from '../lib/focus.js'
+import { fitTabs } from '../lib/tabsfit.js'
 import { toast, announce } from '../lib/announce.js'
 import { mix } from '../lib/mix.js'
 import { emailsMixin } from '../lib/emails.js'
@@ -1033,7 +1034,9 @@ export default function (Alpine) {
   accessComponent(Alpine)
   sshComponent(Alpine)
   // ---- Organizations -----------------------------------------------------------------------------------------
-  const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make API tokens
+  // The organization dialog's tabs, in order (admin-orgs.html: org-tab-<name>, org-panel-<name>).
+const ORG_TABS = ['general', 'signin', 'passwords', 'sessions', 'tokens', 'verify', 'branding']
+const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make API tokens
   const SOURCE_GROUP_LIMIT = 20 // the server's bound on an organization provider's groups (maxSourceGroups)
   // ---- Branding fields (the organization dialog, and the branding card on the organization's page) ----------------
   // b is the saved branding; pending, the logos chosen since: null (nothing), '' (remove) or the new image as a data:
@@ -1205,6 +1208,7 @@ export default function (Alpine) {
         grants_per_user: 'How many application sign-ins one person may keep (10 to 100000); past it the least recently used end. Raise it where many machines sign in as one person.' + dflt(n('grants')),
       }
       this.initTable()
+      fitTabs(this.$refs.orgTabs) // a grid of chips when the tabs would not fit on one row (a narrow window)
     },
     transform(o) {
       return { ...o, usersText: o.users === undefined ? '—' : String(o.users), createdText: fmtDate(o.created),
@@ -1240,7 +1244,9 @@ export default function (Alpine) {
     },
     // a new organization's branding is refused as branding.<field>; the agent groups at their search field
     errorKey(f) {
-      return { api_token_groups: 'api_group', verify_agent_groups: 'vf_group' }[f] || f.replace(/^branding\./, '')
+      const field = { api_token_groups: 'api_group', verify_agent_groups: 'vf_group' }[f] || (f || '').replace(/^branding\./, '')
+      this.showFieldTab(field)
+      return field
     },
     // a group chosen in the agent groups search joins the list, and the search empties
     comboChanged(name) {
@@ -1279,6 +1285,29 @@ export default function (Alpine) {
     get resetOff() { return !this.form.password_login },
     // Codes by email need the server to send email. Without it the switch can only be turned off (it was on when the
     // email set-up went away), and says why.
+    // The dialog's tabs (ORG_TABS): one shown at a time; a refused field shows its tab (errorKey).
+    orgTab: 'general',
+    get tabs() {
+      return Object.fromEntries(ORG_TABS.map((k) => [k, { shown: k === this.orgTab, selected: k === this.orgTab ? 'true' : 'false',
+        tabindex: k === this.orgTab ? '0' : '-1' }]))
+    },
+    selectOrgTab(ev) { this.orgTab = ev.currentTarget.dataset.tab },
+    orgTabKey(ev) {
+      let i = ORG_TABS.indexOf(this.orgTab)
+      if (ev.key === 'ArrowRight') i = (i + 1) % ORG_TABS.length
+      else if (ev.key === 'ArrowLeft') i = (i - 1 + ORG_TABS.length) % ORG_TABS.length
+      else if (ev.key === 'Home') i = 0
+      else if (ev.key === 'End') i = ORG_TABS.length - 1
+      else return
+      ev.preventDefault()
+      this.orgTab = ORG_TABS[i]
+      focusWhenShown('org-tab-' + ORG_TABS[i])
+    },
+    // showFieldTab shows the tab whose panel holds the control f-<field>, so its error is seen and it takes focus.
+    showFieldTab(field) {
+      const panel = field && document.getElementById('f-' + field)?.closest('#org-dialog [role="tabpanel"]')
+      if (panel) this.orgTab = panel.id.replace(/^org-panel-/, '')
+    },
     get maxAgeOff() { return String(this.form.password_max_age_days ?? '').trim() === '' },
     get emailCodesOff() { return !mailOn() && !this.form.email_codes },
     get emailCodesNote() {
@@ -1304,6 +1333,7 @@ export default function (Alpine) {
     },
     openCreate(ev) {
       this.editing = null
+      this.orgTab = 'general'
       this.resetForm(this.orgToForm({ name: '', display_name: '', settings: { password_login: true, password_reset: true, passkey_login: true, require_mfa: false, email_codes: false, mcp_server: false } }))
       this.resetBranding({})
       this.groupNames = {}
@@ -1314,6 +1344,7 @@ export default function (Alpine) {
     edit(ev) {
       const o = this.rowFromEvent(ev)
       this.editing = o
+      this.orgTab = 'general'
       this.resetForm(this.orgToForm(o))
       this.resetBranding(o.branding, o.primary, '/o/' + o.name)
       this.groupNames = {}

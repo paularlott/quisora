@@ -2,7 +2,7 @@
 // them previewed and saved, gets the server's refusal of a colour too light for white text and the size check of a
 // logo before anything is sent, and removes a logo; managers do not see the card.
 import { test, expect } from '@playwright/test'
-import { signIn, apiCall, axe, fmt } from './helpers.mjs'
+import { signIn, apiCall, axe, fmt, orgTab } from './helpers.mjs'
 
 const A = '/admin/orgs/acme'
 const API = '/api/orgs/acme'
@@ -145,6 +145,7 @@ test('the organization dialog sets the branding when editing and creating', asyn
     await reset(page)
     await page.getByRole('button', { name: 'Edit Acme Corporation' }).click()
     let dlg = page.getByRole('dialog', { name: 'Edit organization' })
+    await orgTab(dlg, 'Branding')
     await expect(dlg.getByText('None: the server’s logo is shown.')).toBeVisible()
     await dlg.locator('#f-primary_color').fill('#fde047') // too light: refused on the field, the dialog stays
     await dlg.getByRole('button', { name: 'Save changes' }).click()
@@ -164,6 +165,7 @@ test('the organization dialog sets the branding when editing and creating', asyn
     // opened again, it shows what is saved
     await page.getByRole('button', { name: 'Edit Acme Corporation' }).click()
     dlg = page.getByRole('dialog', { name: 'Edit organization' })
+    await orgTab(dlg, 'Branding')
     await expect(dlg.getByAltText('Preview of the light logo')).toHaveAttribute('src', b.logo_light)
     await expect(dlg.locator('#f-primary_color')).toHaveValue('#065f46')
     await page.keyboard.press('Escape')
@@ -177,8 +179,9 @@ test('the organization dialog sets the branding when editing and creating', asyn
     })
     await page.getByRole('button', { name: 'New organization' }).click()
     dlg = page.getByRole('dialog', { name: 'New organization' })
-    await expect(dlg.locator('#f-logo_dark')).toBeDisabled()
     await dlg.getByLabel('URL name').fill('branded')
+    await orgTab(dlg, 'Branding')
+    await expect(dlg.locator('#f-logo_dark')).toBeDisabled()
     await dlg.getByLabel('Logo (light theme)').setInputFiles(svg)
     await dlg.locator('#f-primary_color').fill('#1d4ed8')
     await dlg.getByRole('button', { name: 'Create organization' }).click()

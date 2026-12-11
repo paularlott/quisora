@@ -3,7 +3,7 @@
 // shown on their account page. The demo's Acme lets everyone; saves to the organization are stubbed, as the demo store
 // is shared by the run.
 import { test, expect } from '@playwright/test'
-import { signIn, apiCall, uniq, axe, fmt } from './helpers.mjs'
+import { signIn, apiCall, uniq, axe, fmt, orgTab } from './helpers.mjs'
 
 const A = '/admin/orgs/acme'
 const API = '/api/orgs/acme'
@@ -12,7 +12,9 @@ const openAcme = async (page) => {
   await page.goto('/admin/orgs')
   await page.waitForSelector('tbody tr')
   await page.getByRole('button', { name: 'Edit Acme Corporation' }).first().click()
-  return page.getByRole('dialog', { name: 'Edit organization' })
+  const dlg = page.getByRole('dialog', { name: 'Edit organization' })
+  await orgTab(dlg, 'API tokens')
+  return dlg
 }
 
 test('organization: the API token setting is shown, and saved with the chosen groups', async ({ page }) => {
@@ -62,6 +64,7 @@ test('organization: groups are chosen once the organization exists, and none are
   await page.goto('/admin/orgs')
   await page.getByRole('button', { name: 'New organization' }).click()
   const create = page.getByRole('dialog', { name: 'New organization' })
+  await orgTab(create, 'API tokens')
   const who = create.getByRole('combobox', { name: 'Who may make them' })
   await expect(who).toHaveValue('off') // an organization starts with nobody
   await expect(who.locator('option[value="groups"]')).toBeDisabled()

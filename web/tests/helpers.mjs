@@ -52,3 +52,9 @@ export async function apiCall(page, method, path, body) {
 }
 
 export const uniq = (p) => p + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36)
+
+// orgTab shows a tab of the organization dialog (General, Sign-in, Passwords, Sessions, API tokens, Caller verification,
+// Branding): only the chosen tab's fields are shown.
+export async function orgTab(dlg, name) {
+  await dlg.getByRole('tab', { name, exact: true }).click()
+}

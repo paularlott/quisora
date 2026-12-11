@@ -3,7 +3,7 @@
 // names), the overview shows them; an organization's footer replaces the primary organization's, which replaces the
 // server's.
 import { test, expect } from '@playwright/test'
-import { signIn, apiCall, axe, fmt } from './helpers.mjs'
+import { signIn, apiCall, axe, fmt, orgTab } from './helpers.mjs'
 
 const API = '/api/orgs/acme'
 const POLICY = ['password_min_length', 'lockout_attempts', 'lockout_minutes', 'api_token_max_days', 'privileged_ttl', 'privileged_idle']
@@ -24,6 +24,7 @@ test('a super admin sets an organization\'s password, lockout, token and session
     await resetPolicy(page)
     await page.getByRole('button', { name: 'Edit Acme Corporation' }).click()
     const dlg = page.getByRole('dialog', { name: 'Edit organization' })
+    await orgTab(dlg, 'Passwords')
     await expect(dlg.locator('#h-password_min_length')).toHaveText("8 to 64. Leave empty to use the server's setting (15).")
     await expect(dlg.locator('#f-password_min_length')).toHaveValue('')
 
@@ -35,7 +36,9 @@ test('a super admin sets an organization\'s password, lockout, token and session
     await dlg.getByLabel('Shortest password (characters)').fill('20')
     await dlg.getByLabel('Attempts before locking').fill('5')
     await dlg.getByLabel('Locked for (minutes)').fill('30')
+    await orgTab(dlg, 'API tokens')
     await dlg.getByLabel('Longest lifetime (days)').fill('30')
+    await orgTab(dlg, 'Sessions')
     await dlg.getByRole('group', { name: 'Managers and admins' }).getByLabel('Lifetime (hours)').fill('2')
     await dlg.getByRole('group', { name: 'Managers and admins' }).getByLabel('Idle timeout (minutes)').fill('10')
     const r = await axe(page, { include: '#org-dialog' })
@@ -48,6 +51,7 @@ test('a super admin sets an organization\'s password, lockout, token and session
 
     // no limit for API tokens: the days are not used
     await page.getByRole('button', { name: 'Edit Acme Corporation' }).click()
+    await orgTab(dlg, 'API tokens')
     await expect(dlg.getByLabel('Longest lifetime (days)')).toHaveValue('30')
     await dlg.getByLabel('No limit').check()
     await expect(dlg.getByLabel('Longest lifetime (days)')).toBeDisabled()
@@ -58,6 +62,7 @@ test('a super admin sets an organization\'s password, lockout, token and session
     await expect(page.getByText('No limit: tokens may never expire')).toBeVisible()
     await page.goto('/admin/orgs', { waitUntil: 'load' })
     await page.getByRole('button', { name: 'Edit Acme Corporation' }).click()
+    await orgTab(dlg, 'API tokens')
     await expect(dlg.getByLabel('No limit')).toBeChecked()
     await dlg.getByLabel('No limit').uncheck()
     await dlg.getByLabel('Longest lifetime (days)').fill('30')

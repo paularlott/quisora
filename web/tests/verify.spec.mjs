@@ -3,7 +3,7 @@
 // admin, in Support desk) also finds people of the organizations that let it (Northwind); and the menu shows each page
 // only to whom it concerns.
 import { test, expect } from '@playwright/test'
-import { signIn, axe, fmt } from './helpers.mjs'
+import { signIn, axe, fmt, orgTab } from './helpers.mjs'
 
 const SHOTS = process.env.VERIFY_SHOTS || '' // a folder to save screenshots of the pages in, when set
 
@@ -118,6 +118,7 @@ test('organization: caller verification settings are shown, chosen by search, an
   await page.waitForSelector('tbody tr')
   await page.getByRole('button', { name: 'Edit Acme Corporation' }).first().click()
   const dlg = page.getByRole('dialog', { name: 'Edit organization' })
+  await orgTab(dlg, 'Caller verification')
   await expect(dlg.getByRole('switch', { name: /Agents can verify callers/ })).toBeChecked() // as the demo's Acme is set up
   await expect(dlg.getByRole('list', { name: 'Agent groups' })).toContainText('Customer support')
   const byPrimary = dlg.getByRole('switch', { name: /Let the primary organization’s agents verify/ })

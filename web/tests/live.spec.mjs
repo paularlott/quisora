@@ -2,7 +2,7 @@
 // lists without a reload; focus never moves; the pause switch, open dialogs and typing hold updates back; an open edit
 // dialog gets a non-modal notice when its record changes.
 import { test, expect } from '@playwright/test'
-import { signIn, apiCall, uniq, axe, fmt, setTheme } from './helpers.mjs'
+import { signIn, apiCall, uniq, axe, fmt, setTheme, orgTab } from './helpers.mjs'
 
 const A = '/admin/orgs/acme'
 const API = '/api/orgs/acme'
@@ -275,6 +275,7 @@ test('organization dialog: a change by someone else shows a notice and keeps uns
     await a.getByRole('button', { name: 'Edit Acme Corporation' }).click()
     const dlg = a.getByRole('dialog', { name: 'Edit organization' })
     await expect(dlg).toBeVisible()
+    await orgTab(dlg, 'Sessions')
     await a.locator('#f-session_idle').fill('45')
     await apiCall(b, 'PATCH', API, { display_name: 'Acme Corporation 2' })
     await expect(dlg.locator('.edit-notice')).toContainText('changed by someone else', { timeout: 3500 })
