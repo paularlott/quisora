@@ -165,7 +165,11 @@ type accountResp struct {
 	} `json:"org"`
 	Security struct {
 		HasPassword bool `json:"has_password"`
-		TOTP        bool `json:"totp"`
+		// PasswordExpires is when the password expires under the organization's password_max_age_days (null: never);
+		// PasswordMustChange says someone who manages the account asked for a new one at the next sign-in.
+		PasswordExpires    *time.Time `json:"password_expires_at"`
+		PasswordMustChange bool       `json:"password_must_change"`
+		TOTP               bool       `json:"totp"`
 		// Recovery codes: how many are left, when they were made (null: never), and whether the account has a
 		// second factor for them to stand in for.
 		RecoveryLeft      int        `json:"recovery_left"`
@@ -186,7 +190,11 @@ func (m *Module) summary(ctx context.Context, a acct, u *model.User) (accountRes
 	if org, err := m.s.Svc.Orgs.Get(ctx, u.OrgID); err == nil {
 		out.Org.Name, out.Org.Display, out.Org.RequireMFA = org.Name, org.DisplayName, org.Settings.RequireMFA
 		out.PicturesEnabled = m.s.Svc.PicturesOn(org)
+		if exp := org.Settings.PasswordExpires(u); !exp.IsZero() {
+			out.Security.PasswordExpires = &exp
+		}
 	}
+	out.Security.PasswordMustChange = u.PasswordHash != "" && u.PasswordMustChange
 	n, err := m.s.Svc.UsablePasskeys(ctx, u, "")
 	if err != nil {
 		return out, err

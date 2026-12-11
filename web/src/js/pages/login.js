@@ -166,6 +166,7 @@ function passkeyMixin() {
 function stepsMixin() {
   return {
     step: 'password', ticket: '', methods: [], alternatives: [], email: '', emailSent: false, qr: '', secret: '', enrolStarted: false,
+    reason: '', // why the password must change, at the new_password step: 'required' or 'expired'
     // at a second-factor step: '' the step itself, 'choose' the "Try another way" list, 'recovery' a recovery code,
     // 'email_code' a code by email
     view: '',
@@ -189,6 +190,12 @@ function stepsMixin() {
     get canEnrolPasskey() { return this.methods.includes('passkey') && this.canPasskey },
     get hasQR() { return this.qr !== '' },
     get verifyLabel() { return this.busy ? 'Verifying…' : 'Verify' },
+    get isNewPassword() { return this.step === 'new_password' },
+    get newPasswordWhy() {
+      return this.reason === 'expired' ? 'Your password has expired. Choose a new one to finish signing in.'
+        : 'Your administrator asks you to choose a new password before you continue.'
+    },
+    get newPasswordLabel() { return this.busy ? 'Saving…' : 'Save and sign in' },
 
     // run the request; ApiError field names get a prefix when the same field exists in two panels
     async call(prefix, fn) {
@@ -225,10 +232,13 @@ function stepsMixin() {
       this.emailSent = res.step === 'email_code' // the server sent the first code itself
       this.ticket = res.ticket
       this.methods = res.methods || []
+      this.reason = res.reason || ''
+      this.form.npassword = ''
+      this.form.nconfirm = ''
       if (this.stopConditional) this.stopConditional()
       this.clearErrors()
       announce(({ totp: 'Enter the code from your Authenticator App.', passkey: 'Confirm with your passkey to finish signing in.',
-        email_code: 'We emailed you a code. Enter it to finish signing in.' })[res.step] || '')
+        email_code: 'We emailed you a code. Enter it to finish signing in.', new_password: 'Choose a new password to finish signing in.' })[res.step] || '')
       // MFA enrolment goes straight to the authenticator-app set-up (QR code and code box); a passkey is offered
       // underneath when available. No intermediate "choose a method" screen.
       if (res.step === 'enrol') { this.startTotpEnrol(); return }
@@ -282,6 +292,21 @@ function stepsMixin() {
     },
     async submitRecovery() {
       const res = await this.call('', () => anon('/api-internal/login/recovery', { ticket: this.ticket, code: this.form.rcode }))
+      if (res) this.handle(res)
+    },
+
+    // ---- a new password before the sign-in ends
+    async submitNewPassword() {
+      const f = this.form
+      if (!f.npassword) {
+        this.setErrors(new ApiError(422, { error: 'Enter a new password.', field: 'npassword' }))
+        return
+      }
+      if (f.npassword !== f.nconfirm) {
+        this.setErrors(new ApiError(422, { error: 'The passwords do not match.', field: 'nconfirm' }))
+        return
+      }
+      const res = await this.call('n', () => anon('/api-internal/login/new-password', { ticket: this.ticket, password: f.npassword }))
       if (res) this.handle(res)
     },
 

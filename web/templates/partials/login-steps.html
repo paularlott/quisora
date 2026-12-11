@@ -1,5 +1,6 @@
 {{/* The steps after a verified password or an invitation: authenticator code, passkey as second factor, a recovery
-     code instead of either, MFA enrolment. Bound to the stepsMixin in pages/login.js (loginPage and invitePage). */}}
+     code instead of either, MFA enrolment. Bound to the stepsMixin in pages/login.js (loginPage and invitePage). (The
+     new password a sign-in may need last is on the sign-in page only: an invitation never asks for it.) */}}
 {{define "login-steps"}}
   <form class="stack" x-show="isTotp" x-cloak @submit.prevent="submitTotp" novalidate>
     {{template "otp-field" (dict "name" "code" "stepfocus" true)}}

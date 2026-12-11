@@ -47,6 +47,16 @@ type OrgSettings struct {
 	PrivilegedIdle    int `msgpack:"pidl,omitempty" json:"privileged_idle"` // seconds
 	// GrantsPerUser is how many refresh grants one user may hold; 0 keeps the server's (limits.grants_per_user).
 	GrantsPerUser int `msgpack:"gpu,omitempty" json:"grants_per_user"`
+	// PasswordMaxAgeDays makes passwords expire that many days after they were set (MinPasswordMaxAge to
+	// MaxPasswordMaxAge); 0, the default, never. An expired password still signs in, and its owner then chooses a new
+	// one before the session is made (internal/login, the "new_password" step). There is no server-wide setting: NIST
+	// SP 800-63B advises against periodic changes, so an organization asks for them itself. PasswordMaxAgeSince is when
+	// the organization last switched it on, kept by the server (never read from a request): a password counts its age
+	// from then at the earliest, so switching it on does not expire every old password that day.
+	// PasswordMaxAgeSkipMFA spares sign-ins that also used a second factor.
+	PasswordMaxAgeDays    int        `msgpack:"pma,omitempty" json:"password_max_age_days"`
+	PasswordMaxAgeSince   *time.Time `msgpack:"pmas,omitempty" json:"password_max_age_since"`
+	PasswordMaxAgeSkipMFA bool       `msgpack:"pmam,omitempty" json:"password_max_age_skip_mfa"`
 	// MCPServer serves the organization's own MCP server (internal/mcpapi), through which AI clients manage its users
 	// and groups for its managers and administrators. Off by default (and for an organization saved before the setting
 	// existed): while off, its address and metadata answer 404 and the console does not show it.
@@ -391,7 +401,11 @@ type User struct {
 	// PasswordChangedAt is when the password was last set or removed; MFAEnrolledAt when the authenticator app was
 	// last set up (nil without one).
 	PasswordChangedAt *time.Time `msgpack:"pca,omitempty" json:"password_changed_at"`
-	MFAEnrolledAt     *time.Time `msgpack:"mfa,omitempty" json:"mfa_enrolled_at"`
+	// PasswordMustChange is set by someone who manages the user: the next sign-in with the password asks for a new
+	// one before the session is made. Setting or removing the password clears it. Sign-ins that use no password
+	// (a passkey on its own, a sign-in provider) are not held up by it.
+	PasswordMustChange bool       `msgpack:"pmc,omitempty" json:"password_must_change"`
+	MFAEnrolledAt      *time.Time `msgpack:"mfa,omitempty" json:"mfa_enrolled_at"`
 	// RecoveryCodes are the hashes of the user's recovery codes (service.CreateRecoveryCodes), each a second factor
 	// once; RecoveryCreated is when they were made. The codes used are in SignIn.RecoveryUsed.
 	RecoveryCodes   []string   `msgpack:"rc,omitempty" json:"-"`
@@ -592,6 +606,32 @@ func UserExternalIDKey(orgID, ext string) string    { return orgID + "/x/" + ext
 
 // HasMFA reports whether the user has a second factor other than a passkey.
 func (u *User) HasTOTP() bool { return u.TOTPSecret != "" }
+
+// Bounds of OrgSettings.PasswordMaxAgeDays.
+const (
+	MinPasswordMaxAge = 1
+	MaxPasswordMaxAge = 3650
+)
+
+// PasswordExpires is when u's password expires under the organization's settings st: PasswordMaxAgeDays after it was
+// set, or after the organization switched expiry on (PasswordMaxAgeSince) when that is later. Zero when it never
+// does (no password, or no expiry).
+func (st OrgSettings) PasswordExpires(u *User) time.Time {
+	if st.PasswordMaxAgeDays <= 0 || u == nil || u.PasswordHash == "" {
+		return time.Time{}
+	}
+	var from time.Time
+	if u.PasswordChangedAt != nil {
+		from = *u.PasswordChangedAt
+	}
+	if st.PasswordMaxAgeSince != nil && st.PasswordMaxAgeSince.After(from) {
+		from = *st.PasswordMaxAgeSince
+	}
+	if from.IsZero() {
+		return time.Time{} // (PasswordMaxAgeSince is always set while expiry is on; nothing to count from otherwise)
+	}
+	return from.Add(time.Duration(st.PasswordMaxAgeDays) * 24 * time.Hour)
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Groups

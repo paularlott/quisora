@@ -75,7 +75,14 @@
             <p class="help" id="h-password_min_length" x-text="help.password_min_length"></p>
             <p class="field-error" id="e-password_min_length" x-text="errors.password_min_length"></p>
           </div>
+          <div class="field">
+            <label class="label" for="f-password_max_age_days">Passwords expire after (days)</label>
+            <input class="input" id="f-password_max_age_days" name="password_max_age_days" type="number" min="1" max="3650" step="1" inputmode="numeric" x-model="form.password_max_age_days" :aria-invalid="invalid.password_max_age_days" aria-describedby="e-password_max_age_days h-password_max_age_days">
+            <p class="help" id="h-password_max_age_days">1 to 3650. Leave empty for passwords that never expire (the default, and what NIST SP 800-63B advises: forced changes lead to weaker passwords). An expired password still signs in once, and then its owner must choose a new one.</p>
+            <p class="field-error" id="e-password_max_age_days" x-text="errors.password_max_age_days"></p>
+          </div>
         </div>
+        {{template "check-field" (dict "name" "password_max_age_skip_mfa" "label" "Not when a second factor is used" "switch" true "disabled" "maxAgeOff" "help" "Passwords do not expire for sign-ins that also use an Authenticator App, a passkey or an emailed code.")}}
         <div class="field-row">
           <div class="field">
             <label class="label" for="f-lockout_attempts">Attempts before locking</label>

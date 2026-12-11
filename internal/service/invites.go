@@ -218,7 +218,7 @@ func (s *Service) UseSignInLink(ctx context.Context, token, purpose, password st
 		if hash != "" || u.PasswordHash != "" {
 			u.PasswordChangedAt = &now
 		}
-		u.PasswordHash = hash
+		u.PasswordHash, u.PasswordMustChange = hash, false
 		was := *u
 		u.SessionEpoch = NewCredEpoch() // the account's sessions and refresh grants end at this write
 		if purpose == LinkInvite {
@@ -433,7 +433,7 @@ func (s *Service) RemovePassword(ctx context.Context, a *Actor, userID string) e
 		return nil
 	}
 	now := time.Now().UTC()
-	u.PasswordHash, u.PasswordChangedAt = "", &now
+	u.PasswordHash, u.PasswordChangedAt, u.PasswordMustChange = "", &now, false
 	u.BumpSecurity()
 	u.SessionEpoch = NewCredEpoch() // the account's sessions and refresh grants end at this write
 	detail := map[string]string{}

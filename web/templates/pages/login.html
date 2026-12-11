@@ -53,6 +53,25 @@
 
   {{template "login-steps"}}
 
+  {{/* The password just used must change before the sign-in ends: an administrator asked for it, or it has expired. */}}
+  <form class="stack" x-show="isNewPassword" x-cloak @submit.prevent="submitNewPassword" novalidate>
+    <h2 class="section-title" id="new-password-h">Choose a new password</h2>
+    <div class="alert alert-warning" role="status">{{template "icon" "info"}}<span x-text="newPasswordWhy"></span></div>
+    <input class="sr-only" type="email" autocomplete="username" readonly tabindex="-1" aria-hidden="true" :value="form.email">
+    <div class="field">
+      <label class="label" for="f-npassword">New password <span class="req" aria-hidden="true">*</span></label>
+      <input class="input" id="f-npassword" name="npassword" type="password" x-model="form.npassword" :aria-invalid="invalid.npassword" aria-describedby="h-npassword e-npassword" aria-required="true" autocomplete="new-password" data-step-focus spellcheck="false">
+      <p class="help" id="h-npassword">At least {{.Site.PasswordMin}} characters. Not the one you just used.</p>
+      <p class="field-error" id="e-npassword" x-text="errors.npassword"></p>
+    </div>
+    <div class="field">
+      <label class="label" for="f-nconfirm">Confirm new password <span class="req" aria-hidden="true">*</span></label>
+      <input class="input" id="f-nconfirm" name="nconfirm" type="password" x-model="form.nconfirm" :aria-invalid="invalid.nconfirm" aria-describedby="e-nconfirm" aria-required="true" autocomplete="new-password" spellcheck="false">
+      <p class="field-error" id="e-nconfirm" x-text="errors.nconfirm"></p>
+    </div>
+    <button type="submit" class="btn btn-primary w-full" :aria-busy="busyAttr" :disabled="busy"><span class="spinner" x-show="busy" x-cloak aria-hidden="true"></span><span x-text="newPasswordLabel">Save and sign in</span></button>
+  </form>
+
   {{if .Data.CanReset}}
   <form class="stack" x-show="isForgot" x-cloak @submit.prevent="submitForgot" novalidate>
     <h2 class="section-title">Reset your password</h2>

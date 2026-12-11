@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/paularlott/quisora/internal/config"
@@ -56,6 +57,52 @@ func (s *Service) GrantsPerUser(o *model.Org) int {
 	return s.Cfg.LiveLimits().GrantsPerUser
 }
 
+// Why a sign-in must choose a new password before it ends in a session (PasswordChangeDue).
+const (
+	PasswordChangeRequired = "required" // someone who manages the user asked for it (model.User.PasswordMustChange)
+	PasswordChangeExpired  = "expired"  // the organization's passwords expire (OrgSettings.PasswordMaxAgeDays)
+)
+
+// PasswordChangeDue says whether a sign-in of u to organization o, with the methods amr, must choose a new password
+// before its session is made, and why (PasswordChangeRequired or PasswordChangeExpired); "" when it need not. Only a
+// sign-in that used the password ("pwd") is held up: one with a passkey or a sign-in provider alone never typed it.
+// An expired password is spared when the organization spares sign-ins with a second factor ("mfa") and this one
+// used one; the flag set by an administrator never is.
+func PasswordChangeDue(o *model.Org, u *model.User, amr []string, now time.Time) string {
+	if u == nil || u.PasswordHash == "" || !slices.Contains(amr, "pwd") {
+		return ""
+	}
+	if u.PasswordMustChange {
+		return PasswordChangeRequired
+	}
+	if o == nil {
+		return ""
+	}
+	if exp := o.Settings.PasswordExpires(u); !exp.IsZero() && !now.Before(exp) {
+		if o.Settings.PasswordMaxAgeSkipMFA && slices.Contains(amr, "mfa") {
+			return ""
+		}
+		return PasswordChangeExpired
+	}
+	return ""
+}
+
+// keepPasswordMaxAge sets the server's part of the password expiry in st, settings about to replace old (nil for a
+// new organization): when it was switched on (PasswordMaxAgeSince), now when it is switched on by this change, kept
+// while it stays on whatever the number of days, and cleared when it is switched off. The request's value is never
+// taken.
+func keepPasswordMaxAge(st *model.OrgSettings, old *model.OrgSettings, now time.Time) {
+	switch {
+	case st.PasswordMaxAgeDays <= 0:
+		st.PasswordMaxAgeSince, st.PasswordMaxAgeSkipMFA = nil, false
+	case old != nil && old.PasswordMaxAgeDays > 0 && old.PasswordMaxAgeSince != nil:
+		st.PasswordMaxAgeSince = old.PasswordMaxAgeSince
+	default:
+		t := now.UTC()
+		st.PasswordMaxAgeSince = &t
+	}
+}
+
 // OrgPolicy returns organization id as stored now, for its policy: not the cached copy (Org), so a policy just changed
 // applies at once. A read that fails is an error, never the server's policy in its place: an organization stricter
 // than the server (a longer password, a shorter token, a higher cap of grants) must not be judged by the server's
@@ -79,7 +126,7 @@ const (
 )
 
 // validOrgPolicy checks an organization's own password, lockout, API token and privileged session policy: each 0
-// (the server's) or within bounds; the privileged session lengths no longer than the server's session.ttl and
+// (the server's, or for the password's age never) or within bounds; the privileged session lengths no longer than the server's session.ttl and
 // session.idle, as the organization's other session lengths (a value saved before is not held to a lowered limit).
 func (s *Service) validOrgPolicy(st model.OrgSettings, old *model.OrgSettings) error {
 	in := func(field string, v, lo, hi int) error {
@@ -102,6 +149,7 @@ func (s *Service) validOrgPolicy(st model.OrgSettings, old *model.OrgSettings) e
 		{"lockout_minutes", st.LockoutMinutes, 1, maxLockoutMinutes},
 		{"api_token_max_days", st.APITokenMaxDays, 1, maxTokenDays},
 		{"grants_per_user", st.GrantsPerUser, config.MinGrantsPerUser, config.MaxGrantsPerUser},
+		{"password_max_age_days", st.PasswordMaxAgeDays, model.MinPasswordMaxAge, model.MaxPasswordMaxAge},
 	} {
 		if err := in(c.field, c.v, c.lo, c.hi); err != nil {
 			return err

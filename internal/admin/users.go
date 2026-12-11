@@ -52,6 +52,10 @@ type userView struct {
 	// PicturesEnabled says the organization has profile pictures at all (settings.pictures is not off): the console
 	// shows the picture card only then. Present on GET of one user.
 	PicturesEnabled *bool `json:"pictures_enabled,omitempty"`
+	// PasswordExpires is when the user's password expires under the organization's password_max_age_days (passed
+	// already: it has expired, and the next sign-in with it asks for a new one). Present on GET of one user whose
+	// password expires.
+	PasswordExpires *time.Time `json:"password_expires_at,omitempty"`
 }
 
 func (m *Module) userView(ctx context.Context, u *model.User) userView {
@@ -91,6 +95,9 @@ type userBody struct {
 	Tags          *[]string          `json:"tags"`
 	// StatusReason is recorded when this change disables the user or enables them again.
 	StatusReason *string `json:"status_reason"`
+	// PasswordMustChange asks the user for a new password at their next sign-in with it
+	// (service.UserInput.PasswordMustChange).
+	PasswordMustChange *bool `json:"password_must_change"`
 }
 
 // userRef names another user.
@@ -103,7 +110,8 @@ func (b userBody) input() service.UserInput {
 	return service.UserInput{Username: b.Username, Email: b.Email, GivenName: b.GivenName,
 		FamilyName: b.FamilyName, Role: b.Role, Active: b.Active, ExternalID: b.ExternalID, Locale: b.Locale,
 		ZoneInfo: b.ZoneInfo, UserType: b.UserType, ValidUntil: b.ValidUntil, Work: b.Work,
-		Verified: b.Verified, Phone: b.Phone, PhoneVerified: b.PhoneVerified, Tags: b.Tags, StatusReason: b.StatusReason}
+		Verified: b.Verified, Phone: b.Phone, PhoneVerified: b.PhoneVerified, Tags: b.Tags, StatusReason: b.StatusReason,
+		PasswordMustChange: b.PasswordMustChange}
 }
 
 // userFor loads the {id} user, which must belong to org.
@@ -228,6 +236,9 @@ func (m *Module) getUser(w http.ResponseWriter, r *http.Request) {
 	view.CanVerifyEmail = &canVerify
 	pics := m.s.Svc.PicturesOn(org)
 	view.PicturesEnabled = &pics
+	if exp := org.Settings.PasswordExpires(u); !exp.IsZero() {
+		view.PasswordExpires = &exp
+	}
 	web.WriteJSON(w, http.StatusOK, view)
 }
 

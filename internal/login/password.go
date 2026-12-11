@@ -31,6 +31,9 @@ type stepResp struct {
 	Alternatives []string `json:"alternatives,omitempty"`
 	// Email is the address an email code goes to, masked (a step "email_code").
 	Email string `json:"email,omitempty"`
+	// Reason is why the password must change before the session is made (a step "new_password"):
+	// service.PasswordChangeRequired or service.PasswordChangeExpired.
+	Reason string `json:"reason,omitempty"`
 }
 
 // alternatives lists the other ways u can give the second factor at step (see stepResp.Alternatives): a passkey
@@ -248,12 +251,7 @@ func (m *Module) afterPassword(w http.ResponseWriter, r *http.Request, u *model.
 		web.WriteJSON(w, http.StatusOK, step)
 		return
 	}
-	dest, err := m.complete(w, r, u, org, []string{"pwd"}, next)
-	if err != nil {
-		m.internalError(w, r, "create session", err)
-		return
-	}
-	web.WriteJSON(w, http.StatusOK, stepResp{Next: dest})
+	m.finish(w, r, u, org, web.SessionOptions{AMR: []string{"pwd"}}, next)
 }
 
 // failed records the n-th failed attempt (charge) at the lockout key key (lockKeyFor), the failure through
@@ -341,13 +339,8 @@ func (m *Module) totp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	amr := append(append([]string{}, t.AMR...), "otp", "mfa")
-	dest, err := m.completeWith(w, r, u, org, web.SessionOptions{AMR: amr, Provider: t.Provider, UpstreamAMR: t.UpstreamAMR, Upstream: t.Upstream,
+	m.finish(w, r, u, org, web.SessionOptions{AMR: amr, Provider: t.Provider, UpstreamAMR: t.UpstreamAMR, Upstream: t.Upstream,
 		Sources: t.Sources}, t.Next)
-	if err != nil {
-		m.internalError(w, r, "create session", err)
-		return
-	}
-	web.WriteJSON(w, http.StatusOK, stepResp{Next: dest})
 }
 
 type recoveryReq struct {
@@ -415,13 +408,8 @@ func (m *Module) recovery(w http.ResponseWriter, r *http.Request) {
 	}
 	// A one-time code as the second factor (RFC 8176 "otp"), as an authenticator code is.
 	amr := append(append([]string{}, t.AMR...), "otp", "mfa")
-	dest, err := m.completeWith(w, r, u, org, web.SessionOptions{AMR: amr, Provider: t.Provider, UpstreamAMR: t.UpstreamAMR, Upstream: t.Upstream,
+	m.finish(w, r, u, org, web.SessionOptions{AMR: amr, Provider: t.Provider, UpstreamAMR: t.UpstreamAMR, Upstream: t.Upstream,
 		Sources: t.Sources}, t.Next)
-	if err != nil {
-		m.internalError(w, r, "create session", err)
-		return
-	}
-	web.WriteJSON(w, http.StatusOK, stepResp{Next: dest})
 }
 
 // consumeTOTP verifies code and records the matched step so the same code cannot be used again, on any node

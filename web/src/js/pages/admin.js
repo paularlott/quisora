@@ -1279,6 +1279,7 @@ export default function (Alpine) {
     get resetOff() { return !this.form.password_login },
     // Codes by email need the server to send email. Without it the switch can only be turned off (it was on when the
     // email set-up went away), and says why.
+    get maxAgeOff() { return String(this.form.password_max_age_days ?? '').trim() === '' },
     get emailCodesOff() { return !mailOn() && !this.form.email_codes },
     get emailCodesNote() {
       if (mailOn()) return ''
@@ -1292,6 +1293,7 @@ export default function (Alpine) {
         api_tokens: s.api_tokens || 'off', api_token_groups: [...(s.api_token_groups || [])],
         session_ttl: s.session_ttl ? String(Math.round(s.session_ttl / 3600)) : '', session_idle: s.session_idle ? String(Math.round(s.session_idle / 60)) : '',
         password_min_length: s.password_min_length ? String(s.password_min_length) : '', lockout_attempts: s.lockout_attempts ? String(s.lockout_attempts) : '',
+        password_max_age_days: s.password_max_age_days ? String(s.password_max_age_days) : '', password_max_age_skip_mfa: !!s.password_max_age_skip_mfa,
         lockout_minutes: s.lockout_minutes ? String(s.lockout_minutes) : '', api_token_max_days: s.api_token_max_days > 0 ? String(s.api_token_max_days) : '',
         api_token_no_limit: s.api_token_max_days === -1,
         privileged_ttl: s.privileged_ttl ? String(Math.round(s.privileged_ttl / 3600)) : '', privileged_idle: s.privileged_idle ? String(Math.round(s.privileged_idle / 60)) : '',
@@ -1337,6 +1339,8 @@ export default function (Alpine) {
           mcp_server: f.mcp_server, api_tokens: f.api_tokens, api_token_groups: f.api_tokens === 'groups' ? f.api_token_groups : [],
           session_ttl: num(f.session_ttl, 3600, 'session_ttl'), session_idle: num(f.session_idle, 60, 'session_idle'),
           password_min_length: num(f.password_min_length, 1, 'password_min_length'), lockout_attempts: num(f.lockout_attempts, 1, 'lockout_attempts'),
+          password_max_age_days: num(f.password_max_age_days, 1, 'password_max_age_days'),
+          password_max_age_skip_mfa: String(f.password_max_age_days).trim() !== '' && f.password_max_age_skip_mfa,
           lockout_minutes: num(f.lockout_minutes, 1, 'lockout_minutes'), api_token_max_days: f.api_token_no_limit ? -1 : num(f.api_token_max_days, 1, 'api_token_max_days'),
           privileged_ttl: num(f.privileged_ttl, 3600, 'privileged_ttl'), privileged_idle: num(f.privileged_idle, 60, 'privileged_idle'),
           grants_per_user: num(f.grants_per_user, 1, 'grants_per_user'), pictures: f.pictures,
@@ -1477,7 +1481,10 @@ export default function (Alpine) {
         ...profileDetails(u, this.listUrl),
         linkedView: (u.linked_emails || []).map((l) => ({ address: l.address, badgeText: l.verified ? 'Verified' : 'Not verified',
           badgeClass: 'badge ml-1 ' + (l.verified ? 'badge-success' : 'badge-warning') })),
-        passwordDetail: u.password_changed_at ? (u.has_password ? 'Last changed ' : 'Removed ') + fmtDateTime(u.password_changed_at) : '',
+        passwordDetail: [u.password_changed_at ? (u.has_password ? 'Last changed ' : 'Removed ') + fmtDateTime(u.password_changed_at) : '',
+          u.has_password && u.password_must_change ? 'Must choose a new one at their next sign-in with it.' : '',
+          u.has_password && u.password_expires_at ? (new Date(u.password_expires_at) <= new Date() ? 'Expired ' : 'Expires ') + fmtDateTime(u.password_expires_at) + '.' : '',
+        ].filter(Boolean).join(' · '),
         mfaText: u.mfa_enrolled_at ? 'Set up ' + fmtDateTime(u.mfa_enrolled_at) : 'Not set up' }
     },
     get showUser() { return this.user !== null },
@@ -1509,6 +1516,24 @@ export default function (Alpine) {
     get resetBySuperOnly() { return this.user.can_reset_sign_in === false },
     // someone else's: your own is never removed (the server refuses it), only changed on your account page
     get canRemovePassword() { return this.hasPassword && this.canResetSignIn && !this.isSelf },
+    // someone else's, with a password: asking for a new one at the next sign-in, or no longer asking
+    get canAskNewPassword() { return this.hasPassword && !this.isSelf && !this.user.password_must_change },
+    get canCancelNewPassword() { return this.hasPassword && !this.isSelf && !!this.user.password_must_change },
+    async setMustChange(ev, on) {
+      if (on) {
+        const yes = await confirmAction(Alpine, { title: 'Ask for a new password?', message: `Ask ${this.user.title} to choose a new password?`,
+          detail: 'The next time they sign in with their password they must choose a new one before they continue. Signing in with a passkey or a sign-in provider is not held up. Their current sessions stay: sign them out everywhere as well if the password may be known to someone else.',
+          confirmLabel: 'Ask for a new password' })
+        if (!yes) return
+      }
+      try {
+        await withReauth(Alpine, () => patch(`${this.apiBase}/users/${enc(this.userId)}`, { password_must_change: on }), ev.currentTarget || ev.target)
+        toast(on ? 'They will choose a new password at their next sign-in.' : 'No longer asking for a new password.')
+        await this.refresh()
+      } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'error') }
+    },
+    askNewPassword(ev) { return this.setMustChange(ev, true) },
+    cancelNewPassword(ev) { return this.setMustChange(ev, false) },
     // someone else's: your own is removed on your account page, which keeps your last second factor where one is required
     get canRemoveTOTP() { return !!this.user.mfa_enrolled_at && this.canResetSignIn && !this.isSelf },
     newInvite(ev) { this.openInvite(this.user, null, ev.currentTarget) },
@@ -2219,7 +2244,7 @@ export default function (Alpine) {
     'client.self_register', 'client.self_registered.evict', 'client.self_registered.revoke', 'client.update', 'cluster.force_start', 'cluster.reload',
     'cluster.reload.failure', 'config.reload', 'config.reload.failure', 'group.create', 'group.delete', 'group.member.add',
     'group.member.remove', 'group.update', 'identity.link.email', 'identity.link.refused', 'identity.refresh.refused', 'identity.unlink', 'invite.accept',
-    'keys.create', 'keys.remove', 'keys.rotate', 'login.email_code.sent', 'login.failure', 'login.limited', 'login.lockout',
+    'keys.create', 'keys.remove', 'keys.rotate', 'login.email_code.sent', 'login.failure', 'login.limited', 'login.lockout', 'login.password_change_due',
     'login.recovery_code', 'login.session.evict', 'login.success', 'logout', 'mfa.import', 'oauth.client_auth.limited', 'oauth.client_credentials',
     'oauth.code.replay', 'oauth.consent', 'oauth.device.approve', 'oauth.device.start', 'oauth.grant', 'oauth.grant.evict',
     'oauth.refresh', 'oauth.refresh.reuse', 'oauth.revoke', 'oauth.token_exchange', 'org.branding', 'org.create', 'org.delete', 'org.find_by_name', 'org.primary',
@@ -2496,6 +2521,11 @@ export default function (Alpine) {
         s.privileged_idle ? 'signed out when idle for ' + minutes(s.privileged_idle) : 'server default idle timeout'].join(', ')
     },
     get passwordMinText() { const n = this.org.settings.password_min_length; return n ? `${n} characters` : 'Server default' },
+    get passwordMaxAgeText() {
+      const s = this.org.settings, n = s.password_max_age_days
+      if (!n) return 'Never'
+      return `After ${n} day${n === 1 ? '' : 's'}${s.password_max_age_skip_mfa ? ', except for sign-ins with a second factor' : ''}`
+    },
     get lockoutText() {
       const s = this.org.settings
       if (!s.lockout_attempts && !s.lockout_minutes) return 'Server default'

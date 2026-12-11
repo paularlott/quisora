@@ -175,6 +175,7 @@ func (m *Module) Register(s *web.Server) {
 	inOrg("POST /api-internal/login/enrol/totp/confirm", http.HandlerFunc(m.enrolTOTPConfirm))
 	inOrg("POST /api-internal/login/enrol/passkey/begin", http.HandlerFunc(m.enrolPasskeyBegin))
 	inOrg("POST /api-internal/login/enrol/passkey/finish", http.HandlerFunc(m.enrolPasskeyFinish))
+	inOrg("POST /api-internal/login/new-password", http.HandlerFunc(m.newPassword))
 	inOrg("POST /api-internal/password/forgot", http.HandlerFunc(m.forgot))
 	inOrg("POST /api-internal/password/reset", http.HandlerFunc(m.reset))
 	inOrg("POST /api-internal/invite/passkey/begin", http.HandlerFunc(m.inviteBegin))
@@ -570,12 +571,14 @@ func auditLogin(login string) string {
 
 // ticket is the state between the steps of a sign-in (TOTP code, passkey as second factor, MFA enrolment).
 type ticket struct {
-	Step    string   `json:"s"` // totp, passkey, email_code, enrol
+	Step    string   `json:"s"` // totp, passkey, email_code, enrol, new_password
 	UserID  string   `json:"u"`
 	Next    string   `json:"n,omitempty"`
 	AMR     []string `json:"a"`
 	Pending string   `json:"p,omitempty"` // sealed TOTP secret being enrolled
-	Tenant  string   `json:"t,omitempty"` // tenant name the sign-in is for
+	// Passkey is the passkey the sign-in used, carried to the session at the new_password step (finish).
+	Passkey string `json:"pk,omitempty"`
+	Tenant  string `json:"t,omitempty"` // tenant name the sign-in is for
 	// Provider is the upstream provider of a federated first factor (recorded on the session it ends in),
 	// UpstreamAMR how the provider said the person signed in to it and Upstream the account there (both passed on in
 	// tokens, never decided on).
@@ -805,13 +808,9 @@ func (m *Module) attempt(ctx context.Context, id string) (within bool, err error
 
 // ---- completing a sign-in ------------------------------------------------------------------------------------
 
-// complete finishes a sign-in: upgrades the browser's session when it is the same user's (or replaces another user's
-// session with a new one), records the login and returns where to send the browser.
-func (m *Module) complete(w http.ResponseWriter, r *http.Request, u *model.User, org *model.Org, amr []string, next string) (string, error) {
-	return m.completeWith(w, r, u, org, web.SessionOptions{AMR: amr}, next)
-}
-
-// completeWith is complete with session options (the upstream provider of a federated sign-in).
+// completeWith finishes a sign-in: upgrades the browser's session when it is the same user's (or replaces another
+// user's session with a new one), with the session options opt, records the login and returns where to send the
+// browser. A sign-in that may have used a password ends through finish, which first asks for a new one when it is due.
 func (m *Module) completeWith(w http.ResponseWriter, r *http.Request, u *model.User, org *model.Org, opt web.SessionOptions, next string) (string, error) {
 	ctx := r.Context()
 	if org.ID != web.Org(r).ID || u.OrgID != org.ID { // (every step has checked; this one must never sign in across organizations)

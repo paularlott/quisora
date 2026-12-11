@@ -340,8 +340,10 @@ func seed(ctx context.Context, svc *service.Service, super *model.User) (map[str
 	portal := client("Customer portal", "Server-rendered web app", "client_secret_post", []string{"authorization_code", "refresh_token"}, []string{"https://portal.acme.example/callback"})
 	billing := client("Billing API", "Machine-to-machine", "client_secret_basic", []string{"client_credentials"}, nil)
 	// Acme lets everyone make personal API tokens (an organization starts with none), and two of its applications accept them.
+	// Its passwords expire after 90 days, except for sign-ins with a second factor (counted from now: none has expired).
 	acmeSettings := model.DefaultOrgSettings()
 	acmeSettings.APITokens = model.APITokensEveryone
+	acmeSettings.PasswordMaxAgeDays, acmeSettings.PasswordMaxAgeSkipMFA = 90, true
 	_, err = svc.UpdateOrg(ctx, sys, acme.ID, service.OrgInput{Settings: &acmeSettings})
 	must(err)
 	for _, c := range []*model.Client{portal, billing} {

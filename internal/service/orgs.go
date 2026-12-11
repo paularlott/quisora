@@ -247,6 +247,7 @@ func (s *Service) CreateOrgWithServiceAccount(ctx context.Context, a *Actor, in 
 			return nil, nil, "", err
 		}
 		o.Settings = *in.Settings
+		keepPasswordMaxAge(&o.Settings, nil, time.Now())
 	}
 	if in.FindByName != nil {
 		if !a.IsSuper() {
@@ -333,7 +334,9 @@ func (s *Service) UpdateOrg(ctx context.Context, a *Actor, id string, in OrgInpu
 		if err := s.validOrgSettings(ctx, o.ID, *in.Settings, &o.Settings); err != nil {
 			return nil, err
 		}
-		o.Settings = *in.Settings
+		st := *in.Settings
+		keepPasswordMaxAge(&st, &o.Settings, time.Now())
+		o.Settings = st
 	}
 	if in.FindByName != nil && *in.FindByName != o.FindByName {
 		if *in.FindByName && !s.Cfg.Server.FindOrgByName {

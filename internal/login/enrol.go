@@ -200,13 +200,8 @@ func (m *Module) enrolTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 	}
 	m.audit(r, "account.totp.enable", org, u, u.Username, map[string]string{"during": "sign-in"})
 	amr := append(append([]string{}, t.AMR...), "otp", "mfa")
-	dest, err := m.completeWith(w, r, u, org, web.SessionOptions{AMR: amr, Provider: t.Provider, UpstreamAMR: t.UpstreamAMR, Upstream: t.Upstream,
+	m.finish(w, r, u, org, web.SessionOptions{AMR: amr, Provider: t.Provider, UpstreamAMR: t.UpstreamAMR, Upstream: t.Upstream,
 		Sources: t.Sources}, t.Next)
-	if err != nil {
-		m.internalError(w, r, "create session", err)
-		return
-	}
-	web.WriteJSON(w, http.StatusOK, stepResp{Next: dest})
 }
 
 // enrolPasskeyBegin handles POST /o/{org}/api-internal/login/enrol/passkey/begin: {ticket} -> {challenge, options}.
@@ -300,13 +295,8 @@ func (m *Module) enrolPasskeyFinish(w http.ResponseWriter, r *http.Request) {
 		amr = append(amr, "user")
 	}
 	amr = append(amr, "mfa")
-	dest, err := m.completeWith(w, r, u, org, web.SessionOptions{AMR: amr, Passkey: pk.ID, Provider: t.Provider, UpstreamAMR: t.UpstreamAMR, Upstream: t.Upstream,
+	m.finish(w, r, u, org, web.SessionOptions{AMR: amr, Passkey: pk.ID, Provider: t.Provider, UpstreamAMR: t.UpstreamAMR, Upstream: t.Upstream,
 		Sources: t.Sources}, t.Next)
-	if err != nil {
-		m.internalError(w, r, "create session", err)
-		return
-	}
-	web.WriteJSON(w, http.StatusOK, stepResp{Next: dest})
 }
 
 // pendingTOTPBinding binds an authenticator-app secret being set up to the sign-in step (ticket) or session it was

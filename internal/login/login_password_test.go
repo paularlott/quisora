@@ -39,7 +39,7 @@ func TestAuthEndpointsRejectMalformedBodies(t *testing.T) {
 	b := e.browser(t)
 	for _, p := range []string{"login/password", "login/totp", "login/recovery", "login/email/send", "login/email", "login/passkey/begin",
 		"login/passkey/finish", "login/enrol/totp/begin", "login/enrol/totp/confirm", "login/enrol/passkey/begin", "login/enrol/passkey/finish",
-		"password/forgot", "password/reset", "invite/passkey/begin", "invite/complete"} {
+		"login/new-password", "password/forgot", "password/reset", "invite/passkey/begin", "invite/complete"} {
 		t.Run(p, func(t *testing.T) {
 			for _, body := range []string{"{not json", `{"unknown_field":1}`} {
 				res, out := b.post("/api-internal/"+p, body)

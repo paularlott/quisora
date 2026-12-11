@@ -48,6 +48,10 @@ type UserInput struct {
 	ValidUntil *string    `json:"valid_until"`
 	Work       *WorkInput `json:"work"`
 	Password   *string    `json:"password"`
+	// PasswordMustChange asks the user to choose a new password at their next sign-in with it
+	// (model.User.PasswordMustChange): set by someone who manages them, never by the user, and only on an account
+	// with a password. Setting the password clears it.
+	PasswordMustChange *bool `json:"password_must_change"`
 	// SetUpBy goes with Password set from the account page for a sign-in through this provider while the account has
 	// no second factor of its own: it is recorded on the account (model.User.SetUpBy). Never read from a request body.
 	SetUpBy string `json:"-"`
@@ -283,12 +287,18 @@ func (s *Service) apply(ctx context.Context, u *model.User, in UserInput) error 
 		if err != nil {
 			return err
 		}
-		u.PasswordHash = h
+		u.PasswordHash, u.PasswordMustChange = h, false
 		now := time.Now().UTC()
 		u.PasswordChangedAt = &now
 		if u.SetUpBy == "" {
 			u.SetUpBy = in.SetUpBy
 		}
+	}
+	if in.PasswordMustChange != nil {
+		if *in.PasswordMustChange && u.PasswordHash == "" {
+			return Invalid("password_must_change", "the user has no password to change")
+		}
+		u.PasswordMustChange = *in.PasswordMustChange
 	}
 	return nil
 }
@@ -917,6 +927,10 @@ func (s *Service) mayChange(ctx context.Context, a *Actor, u *model.User, in Use
 	if self && in.LinkedEmails != nil {
 		return ErrForbidden // own linked addresses change through AddLinkedEmail / RemoveLinkedEmail
 	}
+	if self && in.PasswordMustChange != nil && a != System {
+		// Asked of a user by someone who manages them; you change your own password from your account page.
+		return Invalid("password_must_change", "is set for you by someone who manages your account")
+	}
 	if self && !isSelfService(ctx) {
 		// Own credentials change only through the account page, which verifies the current password or a recent
 		// re-authentication; the management API (sessions or tokens) must not be a shortcut around that.
@@ -1061,7 +1075,7 @@ func clearSignIn(u *model.User) (cred, sess uint64) {
 		now := time.Now().UTC()
 		u.PasswordChangedAt = &now
 	}
-	u.PasswordHash, u.TOTPSecret, u.MFAEnrolledAt = "", "", nil
+	u.PasswordHash, u.PasswordMustChange, u.TOTPSecret, u.MFAEnrolledAt = "", false, "", nil
 	u.RecoveryCodes, u.RecoveryCreated = nil, nil
 	u.SetUpBy = ""
 	u.SetCredEpoch(NewCredEpoch())

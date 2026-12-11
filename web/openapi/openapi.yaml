@@ -6398,6 +6398,19 @@ components:
           type: integer
           description: refresh grants one user may hold, 10 to 100000; past it the least recently used are ended; 0 = server
             default (limits.grants_per_user)
+        password_max_age_days:
+          type: integer
+          description: passwords expire this many days after they were set, 1 to 3650; 0 = never (the default; NIST SP 800-63B
+            advises against periodic changes). An expired password still signs in, and then a new one must be chosen before
+            the session is made. Counted from password_max_age_since at the earliest
+        password_max_age_since:
+          type: string
+          format: date-time
+          readOnly: true
+          description: when password expiry was last switched on (kept by the server; ignored in requests); null while off
+        password_max_age_skip_mfa:
+          type: boolean
+          description: passwords do not expire for sign-ins that also use a second factor; only with password_max_age_days
     PictureInput:
       type: object
       required: [image]
@@ -7366,6 +7379,15 @@ components:
           type: string
           description: when the password was last set or removed; null if never
           format: date-time
+        password_expires_at:
+          type: string
+          format: date-time
+          description: when the password expires under the organization's password_max_age_days (already passed when it has
+            expired); present on GET of one user whose password expires
+        password_must_change:
+          type: boolean
+          description: the user must choose a new password at their next sign-in with it (set by someone who manages them;
+            setting or removing the password clears it); sign-ins without the password (a passkey, a sign-in provider) are not held up
         phone_number:
           type: string
           description: contact number in E.164 form (the phone_number claim); never used to sign in
@@ -7490,6 +7512,10 @@ components:
         locale:
           type: string
           description: BCP 47 language tag (en_GB accepted); "" clears
+        password_must_change:
+          type: boolean
+          description: ask the user to choose a new password at their next sign-in with it; only for a user with a password,
+            never for yourself (change your own on your account page)
         phone_number:
           type: string
           description: international form (+ and the country code; spaces, dots, dashes and brackets are dropped); "" clears; a
@@ -7599,6 +7625,15 @@ components:
           type: string
           description: when the password was last set or removed; null if never
           format: date-time
+        password_expires_at:
+          type: string
+          format: date-time
+          description: when the password expires under the organization's password_max_age_days (already passed when it has
+            expired); present on GET of one user whose password expires
+        password_must_change:
+          type: boolean
+          description: the user must choose a new password at their next sign-in with it (set by someone who manages them;
+            setting or removing the password clears it); sign-ins without the password (a passkey, a sign-in provider) are not held up
         phone_number:
           type: string
           description: contact number in E.164 form (the phone_number claim); never used to sign in
@@ -7676,6 +7711,10 @@ components:
         locale:
           type: string
           description: BCP 47 language tag (en_GB accepted); "" clears
+        password_must_change:
+          type: boolean
+          description: ask the user to choose a new password at their next sign-in with it; only for a user with a password,
+            never for yourself (change your own on your account page)
         phone_number:
           type: string
           description: international form (+ and the country code; spaces, dots, dashes and brackets are dropped); "" clears; a

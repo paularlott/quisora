@@ -189,11 +189,6 @@ func (m *Module) passkeyFinish(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	dest, err := m.completeWith(w, r, u, org, web.SessionOptions{AMR: amr, Passkey: res.Passkey.ID, Provider: provider, UpstreamAMR: upstream,
+	m.finish(w, r, u, org, web.SessionOptions{AMR: amr, Passkey: res.Passkey.ID, Provider: provider, UpstreamAMR: upstream,
 		Upstream: account, Sources: sources}, next)
-	if err != nil {
-		m.internalError(w, r, "create session", err)
-		return
-	}
-	web.WriteJSON(w, http.StatusOK, stepResp{Next: dest})
 }

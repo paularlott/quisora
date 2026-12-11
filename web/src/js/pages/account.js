@@ -293,13 +293,15 @@ export default function (Alpine) {
   // The row offers "Change…" to users who have a password, "Set a password…" to those without one where their
   // organization uses passwords (after confirming it is them), and an explanation otherwise.
   Alpine.data('accountPassword', () => mix(formMixin(), dialogMixin(), scoped(), {
-    hasPassword: false, allowed: false, loaded: false,
+    hasPassword: false, allowed: false, loaded: false, expires: null, mustChange: false,
     async init() {
       this.resetForm({ pw_current: '', pw_new: '', pw_confirm: '' })
       const read = async () => {
         try {
           const sec = (await Alpine.store('account').load()).security
           this.hasPassword = sec.has_password
+          this.expires = sec.password_expires_at ? new Date(sec.password_expires_at) : null
+          this.mustChange = !!sec.password_must_change
           this.allowed = !!sec.passwords_allowed
           this.loaded = true
         } catch { /* shown by the profile card */ }
@@ -310,10 +312,29 @@ export default function (Alpine) {
     // an account set up without a password (a passkey, an authenticator app, a sign-in provider) may add one where its
     // organization uses passwords, after confirming it is them
     get canSetPassword() { return this.loaded && !this.hasPassword && this.allowed },
-    get statusText() { return !this.loaded ? '' : this.hasPassword ? 'Set' : 'Not set' },
-    get statusClass() { return this.hasPassword ? 'badge badge-success' : 'badge badge-plain' },
+    // days until the password expires (0: today or already), null when it never does
+    get expiresInDays() { return this.hasPassword && this.expires ? Math.max(0, Math.ceil((this.expires - Date.now()) / 86400000)) : null },
+    get expiringSoon() { return this.expiresInDays !== null && this.expiresInDays <= 14 },
+    get statusText() {
+      if (!this.loaded) return ''
+      if (!this.hasPassword) return 'Not set'
+      if (this.mustChange) return 'Change requested'
+      if (this.expiringSoon) return this.expiresInDays === 0 ? 'Expired' : 'Expires soon'
+      return 'Set'
+    },
+    get statusClass() {
+      if (!this.hasPassword) return 'badge badge-plain'
+      return this.mustChange || this.expiringSoon ? 'badge badge-warning' : 'badge badge-success'
+    },
     get note() {
       if (!this.loaded) return ''
+      if (this.hasPassword && this.mustChange) return 'Your administrator asks you to choose a new password. Changing it signs you out of every other browser and device.'
+      if (this.hasPassword && this.expiringSoon) {
+        const d = this.expiresInDays
+        return (d === 0 ? 'Your password has expired' : `Your password expires in ${d} day${d === 1 ? '' : 's'}`) +
+          '. Change it now, or you will be asked to at your next sign-in with it.'
+      }
+      if (this.hasPassword && this.expires) return `Your password expires on ${this.expires.toLocaleDateString()}. Changing it signs you out of every other browser and device.`
       if (this.hasPassword) return 'Changing your password signs you out of every other browser and device.'
       return this.allowed ? 'You sign in without a password. You can add one as another way to sign in.'
         : 'Your organization does not sign people in with passwords.'
