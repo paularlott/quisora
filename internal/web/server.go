@@ -340,6 +340,7 @@ func (s *Server) Page(w http.ResponseWriter, r *http.Request, title, nav string,
 			if o, err := s.Svc.Org(r.Context(), u.OrgID); err == nil {
 				p.CanVerifyCall = o.Settings.CallsVerified()
 			}
+			p.CanSenderCodes, _ = s.Svc.SenderCodesAllowed(r.Context(), u)
 		}
 		p.KeyRotation = p.IsSuper && s.Svc.Sealer.Previous()
 	} else {
@@ -351,6 +352,7 @@ func (s *Server) Page(w http.ResponseWriter, r *http.Request, title, nav string,
 		p.Pictures = s.Svc.PicturesOn(p.Org)
 	}
 	p.Site = s.siteFor(r.Context(), p.Org, r.URL.Query().Get("skin")) // its branding (an admin page then names the organization it administers: p.Org)
+	p.VerifySender = s.Svc.SenderCodesSent(r.Context(), p.Org)
 	return p
 }
 

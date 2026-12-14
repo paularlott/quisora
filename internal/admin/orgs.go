@@ -98,6 +98,7 @@ func (m *Module) updateOrg(w http.ResponseWriter, r *http.Request) {
 	set := o.Settings
 	set.APITokenGroups = slices.Clone(set.APITokenGroups)
 	set.VerifyAgentGroups = slices.Clone(set.VerifyAgentGroups)
+	set.SenderCodeGroups = slices.Clone(set.SenderCodeGroups)
 	in := service.OrgInput{Settings: &set}
 	if !web.DecodeJSON(w, r, &in) {
 		return

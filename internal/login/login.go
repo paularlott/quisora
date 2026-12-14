@@ -148,6 +148,8 @@ func (m *Module) Register(s *web.Server) {
 	mux.Handle("GET /{$}", s.WithSession(http.HandlerFunc(m.landing)))
 	mux.Handle("POST /api-internal/find-org", http.HandlerFunc(m.findOrg))
 	mux.Handle("POST /api-internal/find-org/forget", http.HandlerFunc(m.forgetOrg))
+	mux.Handle("GET /verify", s.WithSession(http.HandlerFunc(m.verifySenderPage)))
+	mux.Handle("POST /api-internal/verify-sender", http.HandlerFunc(m.checkSender))
 	inOrg("GET /login", s.WithSession(http.HandlerFunc(m.loginPage)))
 	inOrg("GET /login/provider/{id}", http.HandlerFunc(m.providerStart))
 	inOrg("GET /login/callback/{provider}", http.HandlerFunc(m.providerCallback))
@@ -161,6 +163,7 @@ func (m *Module) Register(s *web.Server) {
 	inOrg("GET /account/requests", s.RequirePage(m.requestsPage))
 	inOrg("GET /account/verify-caller", s.RequirePage(m.verifyCallerPage))
 	inOrg("GET /account/verify-call", s.RequirePage(m.verifyCallPage))
+	inOrg("GET /account/sender-codes", s.RequirePage(m.senderCodesPage))
 	inOrg("GET /account/approvals", s.RequirePage(m.approvalsPage))
 
 	// anonymous sign-in JSON

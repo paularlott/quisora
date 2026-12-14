@@ -32,5 +32,6 @@
   </form>
 
   {{with .Data.Account}}<p class="help text-center">You're signed in. <a href="{{.}}">Go to your account</a></p>{{end}}
+  {{if .VerifySender}}<a class="btn btn-ghost btn-sm self-center" href="/verify">{{template "icon" "shield-check"}} Verify a sender</a>{{end}}
 </div>
 {{end}}

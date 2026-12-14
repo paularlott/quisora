@@ -19,6 +19,7 @@ func TestPartitionKeyOfEveryKind(t *testing.T) {
 		KindAccess:           &TenantAccess{Meta: meta, OrgID: org},
 		KindAccessRequest:    &AccessRequest{Meta: meta, OrgID: org, State: RequestPending},
 		KindCallVerification: &CallVerification{Meta: meta, OrgID: org, UserID: "u", State: VerifyPending},
+		KindSenderCode:       &SenderCode{Meta: meta, OrgID: org, UserID: "u", CodeKey: "k"},
 		KindClient:           &Client{Meta: meta, OrgID: org},
 		KindProvider:         &Provider{Meta: meta, OrgID: org, Name: "p"},
 		KindPasskey:          &Passkey{Meta: meta, OrgID: org, UserID: "u", CredentialID: []byte{1, 2, 3}},

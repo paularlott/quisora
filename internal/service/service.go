@@ -201,25 +201,27 @@ type Service struct {
 	Requests *store.Table[model.AccessRequest, *model.AccessRequest]
 	// Verifications are caller verifications (call_verify.go).
 	Verifications *store.Table[model.CallVerification, *model.CallVerification]
-	Clients       *store.Table[model.Client, *model.Client]
-	Providers     *store.Table[model.Provider, *model.Provider]
-	Passkeys      *store.Table[model.Passkey, *model.Passkey]
-	Identities    *store.Table[model.Identity, *model.Identity]
-	Sessions      *store.Table[model.Session, *model.Session]
-	Grants        *store.Table[model.Grant, *model.Grant]
-	Consents      *store.Table[model.Consent, *model.Consent]
-	APITokens     *store.Table[model.APIToken, *model.APIToken]
-	Keys          *store.Table[model.SigningKey, *model.SigningKey]
-	SSHCAKeys     *store.Table[model.SSHKey, *model.SSHKey]
-	SSHCerts      *store.Table[model.SSHCert, *model.SSHCert]
-	Audits        *store.Table[model.Audit, *model.Audit]
-	Links         *store.Table[model.LinkToken, *model.LinkToken]
-	SignIns       *store.Table[model.SignIn, *model.SignIn]
-	OrgLogos      *store.Table[model.OrgLogo, *model.OrgLogo]
-	EmailTpls     *store.Table[model.EmailTemplates, *model.EmailTemplates]
-	Skins         *store.Table[model.Skin, *model.Skin]
-	Locks         *store.Table[model.Lock, *model.Lock]
-	Replays       *store.Table[model.Replay, *model.Replay]
+	// SenderCodes are sender codes (sender_codes.go).
+	SenderCodes *store.Table[model.SenderCode, *model.SenderCode]
+	Clients     *store.Table[model.Client, *model.Client]
+	Providers   *store.Table[model.Provider, *model.Provider]
+	Passkeys    *store.Table[model.Passkey, *model.Passkey]
+	Identities  *store.Table[model.Identity, *model.Identity]
+	Sessions    *store.Table[model.Session, *model.Session]
+	Grants      *store.Table[model.Grant, *model.Grant]
+	Consents    *store.Table[model.Consent, *model.Consent]
+	APITokens   *store.Table[model.APIToken, *model.APIToken]
+	Keys        *store.Table[model.SigningKey, *model.SigningKey]
+	SSHCAKeys   *store.Table[model.SSHKey, *model.SSHKey]
+	SSHCerts    *store.Table[model.SSHCert, *model.SSHCert]
+	Audits      *store.Table[model.Audit, *model.Audit]
+	Links       *store.Table[model.LinkToken, *model.LinkToken]
+	SignIns     *store.Table[model.SignIn, *model.SignIn]
+	OrgLogos    *store.Table[model.OrgLogo, *model.OrgLogo]
+	EmailTpls   *store.Table[model.EmailTemplates, *model.EmailTemplates]
+	Skins       *store.Table[model.Skin, *model.Skin]
+	Locks       *store.Table[model.Lock, *model.Lock]
+	Replays     *store.Table[model.Replay, *model.Replay]
 
 	// SSHRevokedSignIns are the sign-ins taken back, whose certificates are revoked (RevokeSSHCertsFrom).
 	SSHRevokedSignIns *store.Table[model.SSHRevokedSignIn, *model.SSHRevokedSignIn]
@@ -297,6 +299,7 @@ func New(cfg *config.Config, s store.Store, sealer *secure.Sealer) *Service {
 		Access:        store.NewTable[model.TenantAccess](s),
 		Requests:      store.NewTable[model.AccessRequest](s),
 		Verifications: store.NewTable[model.CallVerification](s),
+		SenderCodes:   store.NewTable[model.SenderCode](s),
 		Clients:       store.NewTable[model.Client](s),
 		Providers:     store.NewTable[model.Provider](s),
 		Passkeys:      store.NewTable[model.Passkey](s),

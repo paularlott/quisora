@@ -344,6 +344,8 @@ func seed(ctx context.Context, svc *service.Service, super *model.User) (map[str
 	acmeSettings := model.DefaultOrgSettings()
 	acmeSettings.APITokens = model.APITokensEveryone
 	acmeSettings.PasswordMaxAgeDays, acmeSettings.PasswordMaxAgeSkipMFA = 90, true
+	acmeSettings.SenderCodes = model.APITokensEveryone
+	acmeSettings.SenderSuggest = true // everyone may make sender codes (docs/SENDER-CODES.md)
 	_, err = svc.UpdateOrg(ctx, sys, acme.ID, service.OrgInput{Settings: &acmeSettings})
 	must(err)
 	for _, c := range []*model.Client{portal, billing} {

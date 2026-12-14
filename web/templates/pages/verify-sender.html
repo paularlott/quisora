@@ -1,0 +1,11 @@
+{{template "auth" .}}
+{{define "content"}}
+<div class="stack" x-data="verifySender" data-api="/api-internal/verify-sender">
+  <div>
+    <h1 class="page-title">Verify a sender</h1>
+    <p class="page-sub">Check that a message really came from who it says. They gave you a code with it: enter their address, yours and the code.</p>
+  </div>
+
+  {{template "verify-sender-form" (dict)}}
+</div>
+{{end}}

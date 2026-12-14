@@ -129,7 +129,7 @@ func Due(k Kind, f map[string]any) (time.Time, bool) {
 		if t, ok := f["ends"].(time.Time); ok {
 			return t, true
 		}
-	case k == KindAccessRequest || k == KindCallVerification: // pending: when it lapses; closed: when no longer kept
+	case k == KindAccessRequest || k == KindCallVerification || k == KindSenderCode: // pending: when it lapses; closed: when no longer kept (a sender code: when it runs out)
 		if t, ok := f["due"].(time.Time); ok && !t.IsZero() {
 			return t, true
 		}

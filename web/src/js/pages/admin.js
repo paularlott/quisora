@@ -1035,7 +1035,7 @@ export default function (Alpine) {
   sshComponent(Alpine)
   // ---- Organizations -----------------------------------------------------------------------------------------
   // The organization dialog's tabs, in order (admin-orgs.html: org-tab-<name>, org-panel-<name>).
-const ORG_TABS = ['general', 'signin', 'passwords', 'sessions', 'tokens', 'verify', 'branding']
+const ORG_TABS = ['general', 'signin', 'passwords', 'sessions', 'tokens', 'verify', 'senders', 'branding']
 const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make API tokens
   const SOURCE_GROUP_LIMIT = 20 // the server's bound on an organization provider's groups (maxSourceGroups)
   // ---- Branding fields (the organization dialog, and the branding card on the organization's page) ----------------
@@ -1168,7 +1168,14 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
       return r.items.filter((g) => !this.form.verify_agent_groups.includes(g.id)).map((g) => ({ value: g.id, label: g.display_name }))
     },
   }
-  Alpine.data('adminOrgs', () => mix(tableMixin(), formMixin(), dialogMixin(), brandingMixin(), comboMixin({ vf_group: verifyGroupSource }), pickerMixin({
+  // the groups whose members may make sender codes, added from a search the same way
+  const senderGroupSource = {
+    async search(q) {
+      const r = await get(`/api/orgs/${enc(this.editing.name)}/groups${qs({ q, limit: 8 })}`)
+      return r.items.filter((g) => !this.form.sender_code_groups.includes(g.id)).map((g) => ({ value: g.id, label: g.display_name }))
+    },
+  }
+  Alpine.data('adminOrgs', () => mix(tableMixin(), formMixin(), dialogMixin(), brandingMixin(), comboMixin({ vf_group: verifyGroupSource, sc_group: senderGroupSource }), pickerMixin({
     // the groups of the organization being edited
     async search(q) {
       const r = await get(`/api/orgs/${enc(this.editing.name)}/groups${qs({ q, limit: 8 })}`)
@@ -1189,7 +1196,7 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
       if (id) this.dropGroup(id)
     },
   }), {
-    editing: null, base: '', publicUrl: '', defaults: { ttl: 0, idle: 0 }, groupNames: {}, verifyNames: {}, help: {},
+    editing: null, base: '', publicUrl: '', defaults: { ttl: 0, idle: 0 }, groupNames: {}, verifyNames: {}, senderNames: {}, help: {},
     init() {
       this.base = this.$el.dataset.base
       this.publicUrl = this.$el.dataset.public
@@ -1205,6 +1212,7 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
         api_token_max_days: '1 to 3650. Tokens created without an expiry get this lifetime.' + dflt(n('tokendays') ? n('tokendays') + ' days' : 'no limit'),
         privileged_ttl: 'Hours before a session ends, even if it is in use.' + dflt(n('pttl') ? Math.round(n('pttl') / 3600) + 'h' : 'as everyone'),
         privileged_idle: 'Minutes of inactivity before a session ends.' + dflt(n('pidle') ? Math.round(n('pidle') / 60) + ' minutes' : 'as everyone'),
+        sender_code_days: 'How long a code works before it runs out and is removed (1 to 30).' + dflt((n('senderdays') || 3) + ' days'),
         grants_per_user: 'How many application sign-ins one person may keep (10 to 100000); past it the least recently used end. Raise it where many machines sign in as one person.' + dflt(n('grants')),
       }
       this.initTable()
@@ -1244,13 +1252,24 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
     },
     // a new organization's branding is refused as branding.<field>; the agent groups at their search field
     errorKey(f) {
-      const field = { api_token_groups: 'api_group', verify_agent_groups: 'vf_group' }[f] || (f || '').replace(/^branding\./, '')
+      const field = { api_token_groups: 'api_group', verify_agent_groups: 'vf_group', sender_code_groups: 'sc_group' }[f] || (f || '').replace(/^branding\./, '')
       this.showFieldTab(field)
       return field
     },
     // a group chosen in the agent groups search joins the list, and the search empties
     comboChanged(name) {
       const id = this.form[name]
+      if (name === 'sc_group' && id) {
+        if (!this.form.sender_code_groups.includes(id)) {
+          if (this.form.sender_code_groups.length >= API_GROUP_LIMIT) { toast(`At most ${API_GROUP_LIMIT} groups.`, 'error'); return }
+          const label = this.combo.sc_group.label || id
+          this.senderNames = { ...this.senderNames, [id]: label }
+          this.form.sender_code_groups = [...this.form.sender_code_groups, id]
+          announce(`${label} added.`)
+        }
+        this.comboSet('sc_group', '', '')
+        return
+      }
       if (name !== 'vf_group' || !id) return
       if (!this.form.verify_agent_groups.includes(id)) {
         if (this.form.verify_agent_groups.length >= API_GROUP_LIMIT) { toast(`At most ${API_GROUP_LIMIT} groups.`, 'error'); return }
@@ -1264,6 +1283,16 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
     get verifyGroupChips() {
       return (this.form.verify_agent_groups || []).map((id) => { const name = this.verifyNames[id] || 'Deleted group'; return { id, name, removeLabel: 'Remove ' + name } })
     },
+    get senderGroupsMode() { return this.form.sender_codes === 'groups' },
+    get senderGroupChips() {
+      return (this.form.sender_code_groups || []).map((id) => { const name = this.senderNames[id] || 'Deleted group'; return { id, name, removeLabel: 'Remove ' + name } })
+    },
+    removeSenderGroup(ev) {
+      const id = ev.currentTarget.dataset.id
+      this.form.sender_code_groups = this.form.sender_code_groups.filter((g) => g !== id)
+      announce(`${this.senderNames[id] || 'Deleted group'} removed.`)
+      focusWhenShown('f-sc_group')
+    },
     // the primary organization's own agents verify its people already: the switch is for the others
     get notPrimary() { return !!this.editing && !this.editing.primary },
     removeVerifyGroup(ev) {
@@ -1273,6 +1302,14 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
       focusWhenShown('f-vf_group')
     },
     // the names of the chosen agent groups, by id (one deleted since shows as such)
+    async loadSenderNames(o) {
+      const gids = o.settings.sender_code_groups || []
+      const gs = await Promise.all(gids.map((id) => getOrNull(`/api/orgs/${enc(o.name)}/groups/${enc(id)}`)))
+      if (this.editing !== o) return
+      const names = {}
+      gids.forEach((id, i) => { if (gs[i]) names[id] = gs[i].display_name })
+      this.senderNames = names
+    },
     async loadVerifyNames(o) {
       const gids = o.settings.verify_agent_groups || []
       const gs = await Promise.all(gids.map((id) => getOrNull(`/api/orgs/${enc(o.name)}/groups/${enc(id)}`)))
@@ -1328,6 +1365,8 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
         privileged_ttl: s.privileged_ttl ? String(Math.round(s.privileged_ttl / 3600)) : '', privileged_idle: s.privileged_idle ? String(Math.round(s.privileged_idle / 60)) : '',
         grants_per_user: s.grants_per_user ? String(s.grants_per_user) : '', pictures: s.pictures || 'everyone',
         verify_callers: !!s.verify_callers, verify_agent_groups: [...(s.verify_agent_groups || [])], verified_by_primary: !!s.verified_by_primary, vf_group: '',
+        sender_codes: s.sender_codes || 'off', sender_code_groups: [...(s.sender_code_groups || [])], sc_group: '',
+        sender_code_days: s.sender_code_days ? String(s.sender_code_days) : '', sender_suggest: !!s.sender_suggest,
         primary_color: (o.branding && o.branding.primary_color) || '', footer: (o.branding && o.branding.footer) || '',
         skin: (o.branding && o.branding.skin) || '', find_by_name: !!o.find_by_name }
     },
@@ -1338,6 +1377,7 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
       this.resetBranding({})
       this.groupNames = {}
       this.verifyNames = {}
+      this.senderNames = {}
       this.resetPicker()
       this.openDlg('org-dialog', ev.currentTarget)
     },
@@ -1349,10 +1389,13 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
       this.resetBranding(o.branding, o.primary, '/o/' + o.name)
       this.groupNames = {}
       this.verifyNames = {}
+      this.senderNames = {}
       this.resetPicker()
       this.comboSet('vf_group', '', '')
+      this.comboSet('sc_group', '', '')
       this.loadGroupNames(o)
       this.loadVerifyNames(o)
+      this.loadSenderNames(o)
       this.openDlg('org-dialog', ev.currentTarget)
       this.watchEdit({ kinds: ['org'], record: o, fetchOne: () => getOrNull(`/api/orgs/${enc(o.name)}`) })
     },
@@ -1375,7 +1418,9 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
           lockout_minutes: num(f.lockout_minutes, 1, 'lockout_minutes'), api_token_max_days: f.api_token_no_limit ? -1 : num(f.api_token_max_days, 1, 'api_token_max_days'),
           privileged_ttl: num(f.privileged_ttl, 3600, 'privileged_ttl'), privileged_idle: num(f.privileged_idle, 60, 'privileged_idle'),
           grants_per_user: num(f.grants_per_user, 1, 'grants_per_user'), pictures: f.pictures,
-          verify_callers: f.verify_callers, verify_agent_groups: f.verify_agent_groups, verified_by_primary: f.verified_by_primary }
+          verify_callers: f.verify_callers, verify_agent_groups: f.verify_agent_groups, verified_by_primary: f.verified_by_primary,
+          sender_codes: f.sender_codes, sender_code_groups: f.sender_codes === 'groups' ? f.sender_code_groups : [],
+          sender_code_days: num(f.sender_code_days, 1, 'sender_code_days'), sender_suggest: f.sender_suggest }
         const body = { name: f.name.trim(), display_name: f.display_name.trim(), settings }
         if (!body.display_name) delete body.display_name
         if (this.$root.dataset.find) body.find_by_name = f.find_by_name // only where the server finds organizations by name
@@ -2266,7 +2311,7 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
     { value: 'unique.', label: 'Duplicate values' }, { value: 'server.', label: 'Whole server' },
   ]
   const AUDIT_ACTIONS = ['access_request.approve', 'access_request.cancel', 'access_request.create', 'access_request.deny',
-    'access_request.end', 'access_request.lapse', 'call_verify.cancel', 'call_verify.confirm', 'call_verify.deny', 'call_verify.start',
+    'access_request.end', 'access_request.lapse', 'call_verify.cancel', 'call_verify.confirm', 'call_verify.deny', 'call_verify.start', 'sender_code.check', 'sender_code.create', 'sender_code.recheck', 'sender_code.revoke',
     'account.app.revoke', 'account.email.verify', 'account.passkey.add', 'account.passkey.delete',
     'account.provider.connect', 'account.provider.connect_refused', 'account.provider.disconnect',
     'account.recovery_codes.create', 'account.session.revoke', 'account.session.revoke_others', 'account.totp.disable',
@@ -2536,6 +2581,14 @@ const API_GROUP_LIMIT = 20 // the server's bound on the groups chosen to make AP
       const n = (s.api_token_groups || []).length
       if (s.api_tokens === 'everyone') return 'Everyone may make them'
       return s.api_tokens === 'groups' ? `Members of ${n} chosen group${n === 1 ? '' : 's'}` : 'Nobody'
+    },
+    get senderCodesText() {
+      const s = this.org.settings
+      const n = (s.sender_code_groups || []).length
+      const days = s.sender_code_days ? `, working ${s.sender_code_days} day${s.sender_code_days === 1 ? '' : 's'}` : ''
+      const suggest = s.sender_suggest ? '; addresses suggested' : ''
+      if (s.sender_codes === 'everyone') return 'Everyone may make them' + days + suggest
+      return s.sender_codes === 'groups' ? `Members of ${n} chosen group${n === 1 ? '' : 's'}${days}${suggest}` : 'Nobody' + suggest
     },
     get verifyText() {
       const s = this.org.settings

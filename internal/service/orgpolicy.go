@@ -150,6 +150,7 @@ func (s *Service) validOrgPolicy(st model.OrgSettings, old *model.OrgSettings) e
 		{"api_token_max_days", st.APITokenMaxDays, 1, maxTokenDays},
 		{"grants_per_user", st.GrantsPerUser, config.MinGrantsPerUser, config.MaxGrantsPerUser},
 		{"password_max_age_days", st.PasswordMaxAgeDays, model.MinPasswordMaxAge, model.MaxPasswordMaxAge},
+		{"sender_code_days", st.SenderCodeDays, config.MinSenderCodeDays, config.MaxSenderCodeDays},
 	} {
 		if err := in(c.field, c.v, c.lo, c.hi); err != nil {
 			return err

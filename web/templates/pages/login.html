@@ -100,5 +100,10 @@
   {{/* A sign-in for an application can be declined: the application is told the user cancelled (access_denied). A
        plain link, so it works without JavaScript. */}}
   {{with .Data.Cancel}}<a class="btn btn-ghost btn-sm self-center" href="{{.}}">Cancel and return to the application</a>{{end}}
+
+  {{/* Sender codes (docs/SENDER-CODES.md): a message's code is checked from the sign-in page people already know, so
+       the message never links to the page that checks it. Only where this organization or the primary one has sender
+       codes on; not while confirming it is you, nor signing in to an application. */}}
+  {{if and .VerifySender (not .Data.Reauth) (not .Data.Cancel)}}<a class="btn btn-ghost btn-sm self-center" href="/verify" x-show="isEmail">{{template "icon" "shield-check"}} Verify a sender</a>{{end}}
 </div>
 {{end}}

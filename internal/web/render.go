@@ -56,6 +56,11 @@ type Page struct {
 	// CanVerifyCallers shows Verify a caller (a member of an agent group of an organization that verifies callers);
 	// CanVerifyCall shows Verify a call (a person of an organization whose users can be verified). Never for a guest.
 	CanVerifyCallers, CanVerifyCall bool
+	// CanSenderCodes shows Sender codes (a person whose organization lets them make codes for their messages).
+	CanSenderCodes bool
+	// VerifySender shows Verify a sender (the account menu, a sign-in page, the home page): where the page's
+	// organization, or the primary one, has sender codes on, so someone there may be sent one.
+	VerifySender bool
 	// KeyRotation: a master key rotation is in progress on this node (previous master keys are configured); super
 	// admins get the master key rotation page in the menu.
 	KeyRotation bool

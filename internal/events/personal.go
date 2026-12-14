@@ -13,6 +13,7 @@ import (
 
 // A person's own stream (GET /o/{org}/api-internal/account/events): anyone signed in, not the staff only, is told of
 // changes to the records about them that their account pages follow, and of nothing else:
+//   - sender codes: the sender's Sender codes page shows a code checked as soon as it is;
 //   - caller verifications: the customer's Verify a call page shows a verification as soon as an agent starts it, and
 //     the agent's Verify a caller page the customer's answer as soon as it is given;
 //   - access requests: the requester's Request access page shows the decision as soon as it is made, and the
@@ -22,7 +23,7 @@ import (
 // through the management API.
 
 // personal are the kinds sent on people's own streams, never on the console's.
-var personal = map[model.Kind]bool{model.KindCallVerification: true, model.KindAccessRequest: true}
+var personal = map[model.Kind]bool{model.KindCallVerification: true, model.KindAccessRequest: true, model.KindSenderCode: true}
 
 // personalTo are the people a record of a personal kind concerns, and the approver group whose members it concerns
 // too (an access request's): a verification's customer and the agent who started it (from its index fields), an

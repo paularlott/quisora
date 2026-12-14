@@ -221,13 +221,13 @@ func (m *Module) pageOrgHome(w http.ResponseWriter, r *http.Request) {
 
 // OrgDefaults are the server's settings an organization's own replace (model.OrgSettings): limits, tokens and session.
 type OrgDefaults struct {
-	PasswordMinLength, LockoutAttempts, LockoutMinutes, APITokenMaxDays, PrivilegedTTL, PrivilegedIdle, GrantsPerUser int
+	PasswordMinLength, LockoutAttempts, LockoutMinutes, APITokenMaxDays, PrivilegedTTL, PrivilegedIdle, GrantsPerUser, SenderCodeDays int
 }
 
 func (m *Module) orgDefaults() OrgDefaults {
 	c, l := m.s.Cfg, m.s.Cfg.LiveLimits()
 	return OrgDefaults{l.PasswordMinLength, l.LockoutAttempts, l.LockoutMinutes, c.Tokens.APITokenMaxDays,
-		c.Session.PrivilegedTTL, c.Session.PrivilegedIdle, l.GrantsPerUser}
+		c.Session.PrivilegedTTL, c.Session.PrivilegedIdle, l.GrantsPerUser, l.SenderCodeDays}
 }
 
 func (m *Module) pageOrgs(w http.ResponseWriter, r *http.Request) {

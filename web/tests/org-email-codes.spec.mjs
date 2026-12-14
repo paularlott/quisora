@@ -2,7 +2,7 @@
 // says why (unless it is on already, when it can still be turned off). The demo server has email set up, so the
 // tests below serve the page with its flag off to stand for a server without it.
 import { test, expect } from '@playwright/test'
-import { signIn, axe, fmt } from './helpers.mjs'
+import { signIn, axe, fmt, orgTab } from './helpers.mjs'
 
 const openEdit = async (page, mail, settings) => {
   if (settings) {
@@ -20,6 +20,7 @@ const openEdit = async (page, mail, settings) => {
   await page.goto('/admin/orgs')
   await page.waitForSelector('tbody tr')
   await page.getByRole('button', { name: 'Edit Acme Corporation' }).first().click()
+  await orgTab(page.getByRole('dialog', { name: 'Edit organization' }), 'Sign-in')
   return page.getByRole('switch', { name: /Allow codes by email/ })
 }
 

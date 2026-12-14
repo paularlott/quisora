@@ -126,6 +126,11 @@ var Schemas = map[Kind]Schema{
 		{Name: "created", Type: FieldTime, Sort: true, SortIndex: true},
 		{Name: "due", Type: FieldTime, Sort: true}, // running out, then removal (ExpireCallVerifications)
 	}},
+	KindSenderCode: {KindSenderCode, []Field{
+		{Name: "user_id", Type: FieldString, Index: true}, // a sender's codes (their page; removing a removed user's)
+		{Name: "created", Type: FieldTime, Sort: true, SortIndex: true},
+		{Name: "due", Type: FieldTime, Sort: true}, // removal when it runs out (ExpireSenderCodes)
+	}},
 	KindMember: {KindMember, []Field{
 		{Name: "group_id", Type: FieldString, Index: true}, // a group's members (SCIM, counts)
 		{Name: "user_id", Type: FieldString, Index: true},  // a user's groups (tokens, SCIM, admin views)
@@ -265,7 +270,7 @@ func Unscoped(k Kind) bool { return unscopedKinds[k] }
 // Kinds returns every registered kind in a stable order.
 func Kinds() []Kind {
 	return []Kind{KindOrg, KindUser, KindGroup, KindMember, KindTenant, KindAccess, KindClient, KindProvider, KindPasskey, KindIdentity, KindSession,
-		KindGrant, KindConsent, KindAPIToken, KindKey, KindSSHKey, KindSSHCert, KindSSHRevokedSignIn, KindUserPicture, KindAccessRequest, KindCallVerification, KindAudit, KindLink, KindSignIn, KindOrgLogo, KindEmailTemplates, KindSkin, KindLock,
+		KindGrant, KindConsent, KindAPIToken, KindKey, KindSSHKey, KindSSHCert, KindSSHRevokedSignIn, KindUserPicture, KindAccessRequest, KindCallVerification, KindSenderCode, KindAudit, KindLink, KindSignIn, KindOrgLogo, KindEmailTemplates, KindSkin, KindLock,
 		KindReplay, KindEphemeral, KindQueue}
 }
 
@@ -286,6 +291,8 @@ func NewEntity(k Kind) Entity {
 		return &TenantAccess{}
 	case KindCallVerification:
 		return &CallVerification{}
+	case KindSenderCode:
+		return &SenderCode{}
 	case KindAccessRequest:
 		return &AccessRequest{}
 	case KindClient:

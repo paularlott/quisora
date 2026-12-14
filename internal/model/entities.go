@@ -72,6 +72,17 @@ type OrgSettings struct {
 	VerifyCallers     bool     `msgpack:"vc,omitempty" json:"verify_callers"`
 	VerifyAgentGroups []string `msgpack:"vag,omitempty" json:"verify_agent_groups"`
 	VerifiedByPrimary bool     `msgpack:"vbp,omitempty" json:"verified_by_primary"`
+	// SenderCodes is who may make sender codes (SenderCode: the person who got their message checks it came from
+	// them), as APITokens is for API tokens: APITokensOff (or empty: nobody), APITokensGroups (the members of
+	// SenderCodeGroups) or APITokensEveryone. SenderCodeDays is how long a code works, and is kept (the MinSenderCodeDays
+	// to MaxSenderCodeDays of internal/config); 0 keeps the server's (limits.sender_code_days).
+	SenderCodes      string   `msgpack:"sc,omitempty" json:"sender_codes,omitempty"`
+	SenderCodeGroups []string `msgpack:"scg,omitempty" json:"sender_code_groups,omitempty"`
+	SenderCodeDays   int      `msgpack:"scd,omitempty" json:"sender_code_days"`
+	// SenderSuggest offers the organization's people's addresses as suggestions on its Sender codes page (to its own
+	// people, signed in, as they type; never on the public page). Off by default: it shows people their colleagues'
+	// addresses.
+	SenderSuggest bool `msgpack:"ssg,omitempty" json:"sender_suggest,omitempty"`
 }
 
 // VerifyAgentGroup reports whether group id is one of the organization's caller verification agent groups while the
@@ -98,7 +109,7 @@ func (s OrgSettings) PicturesOn() bool { return s.Pictures != PicturesOff }
 // nil list are the same).
 func (s OrgSettings) Equal(o OrgSettings) bool {
 	lists := func(x *OrgSettings) [][]string {
-		return [][]string{x.APITokenGroups, x.VerifyAgentGroups}
+		return [][]string{x.APITokenGroups, x.VerifyAgentGroups, x.SenderCodeGroups}
 	}
 	a, b := lists(&s), lists(&o)
 	for i := range a {
@@ -106,8 +117,8 @@ func (s OrgSettings) Equal(o OrgSettings) bool {
 			return false
 		}
 	}
-	s.APITokenGroups, s.VerifyAgentGroups = nil, nil
-	o.APITokenGroups, o.VerifyAgentGroups = nil, nil
+	s.APITokenGroups, s.VerifyAgentGroups, s.SenderCodeGroups = nil, nil, nil
+	o.APITokenGroups, o.VerifyAgentGroups, o.SenderCodeGroups = nil, nil, nil
 	return reflect.DeepEqual(s, o)
 }
 

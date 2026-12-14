@@ -1,0 +1,75 @@
+{{template "base" .}}
+{{define "content"}}
+<div class="stack-lg" data-my-email="{{.User.Email}}"{{if .CanSenderCodes}} x-data="senderCodes"{{end}}>
+  <div class="page-head glass">
+    <div>
+      <p class="eyebrow">Your account · {{with .Org}}{{.DisplayName}}{{end}}</p>
+      <h1 class="page-title">Sender codes</h1>
+      <p class="page-sub page-sub-wide">Codes prove a message really came from who it says. They work by text and read out over the phone too. People check them on the sign-in page they already use, under <strong>Verify a sender</strong>, never through a link.</p>
+    </div>
+  </div>
+  {{if .CanSenderCodes}}<div class="alert alert-error" role="alert" x-show="hasLoadError" x-cloak>{{template "icon" "alert"}}<span x-text="loadError"></span></div>{{end}}
+
+  <div class="sender-grid">
+    {{if .VerifySender}}<section class="glass-card sender-card" aria-labelledby="check-h">
+      <div class="card-intro">
+        <span class="medallion" aria-hidden="true">{{template "icon" "shield-check"}}</span>
+        <div><h2 class="section-title" id="check-h">Check a code</h2><p class="muted">Got a message with a code? Make sure it is genuine.</p></div>
+      </div>
+      <div class="stack" x-data="verifySender" data-api="/o/{{.User.OrgID}}/api-internal/account/verify-sender" data-me="{{.User.Email}}" data-account>
+        {{template "verify-sender-form" (dict "suggest" true)}}
+      </div>
+    </section>{{end}}
+
+    {{if .CanSenderCodes}}<section class="glass-card sender-card" aria-labelledby="make-h">
+      <div class="card-intro">
+        <span class="medallion" aria-hidden="true">{{template "icon" "mail"}}</span>
+        <div><h2 class="section-title" id="make-h">Make a code</h2><p class="muted">Prove a message is from you. Works once, for {{.Data.Days}} {{if eq .Data.Days 1}}day{{else}}days{{end}}.</p></div>
+      </div>
+      <form class="stack" @submit.prevent="make" novalidate x-show="!hasMade">
+        {{template "combo-field" (dict "name" "to" "label" "Recipient's email address" "required" true "inputmode" "email" "help" "The code works for this address only.")}}
+        {{template "field" (dict "name" "note" "label" "What it is for" "autocomplete" "off" "help" "Optional. They see it when they check, such as “Invoice 4471” or “Change of bank details”.")}}
+        <button type="submit" class="btn btn-primary w-full" :disabled="busy" :aria-busy="busyAttr" x-text="makeLabel">Make a code</button>
+      </form>
+
+      <div class="stack" id="made" x-show="hasMade" x-cloak>
+        <div class="made-head">
+          <h3 class="made-title" id="made-h" tabindex="-1">Your code</h3>
+          <p class="muted">For <strong x-text="madeTo"></strong></p>
+          <p class="muted">Works until <span class="whitespace-nowrap" x-text="madeUntil"></span></p>
+        </div>
+        <p class="code-tiles" :data-code="madeCode" :aria-label="madeSpoken" role="img">
+          <template x-for="t in madeTiles" :key="t.k"><span :class="t.dash ? 'code-dash' : 'code-tile'" x-text="t.c"></span></template>
+        </p>
+        <p class="help text-center">Shown this once. Add it to your message, text it or read it out. They check it under <strong>Verify a sender</strong> on the sign-in page they already use: never send a link to it.</p>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-primary flex-1" @click="copyMessage">{{template "icon" "copy"}} Copy code</button>
+          <button type="button" class="btn btn-secondary flex-1" @click="another">Make another</button>
+        </div>
+      </div>
+    </section>{{end}}
+  </div>
+
+  {{if .CanSenderCodes}}
+  <section class="glass-card" aria-labelledby="codes-h">
+    <h2 class="section-title mb-4" id="codes-h">Your codes</h2>
+    <p class="muted" x-show="noCodes" x-cloak>None. Codes are removed once they run out.</p>
+    <div class="table-wrap" role="region" aria-label="Your codes" tabindex="0" x-show="hasCodes" x-cloak>
+      <table class="table">
+        <caption class="sr-only">Your codes</caption>
+        <thead><tr><th scope="col">For</th><th scope="col">Made</th><th scope="col">Works until</th><th scope="col">State</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          <template x-for="row in codes" :key="row.id"><tr>
+            <th scope="row"><span class="cell-title" x-text="row.recipient"></span><div class="cell-sub" x-show="row.note" x-text="row.note"></div></th>
+            <td class="whitespace-nowrap" x-text="row.madeText"></td>
+            <td class="whitespace-nowrap" x-text="row.untilText"></td>
+            <td><span :class="row.badgeClass" x-text="row.stateText"></span><div class="cell-sub mt-1" x-show="row.usedText" x-text="row.usedText"></div></td>
+            <td class="actions"><button type="button" class="btn btn-secondary btn-sm" x-show="row.live" :data-id="row.id" :aria-label="row.revokeLabel" @click="revoke">Withdraw</button></td>
+          </tr></template>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {{end}}
+</div>
+{{end}}

@@ -561,6 +561,36 @@ func (s *Service) takeOrgGuard(ctx context.Context, orgID string) (g *model.Lock
 // record, which every use of a token reads.
 const maxAPITokenGroups = 20
 
+// validChosenGroups checks a setting of who may do something (mode, of field modeField: off, everyone, or the members
+// of groups, of field groupsField), as API tokens and sender codes have: groups of the organization for the groups
+// mode only. Only groups being chosen are looked up: a group deleted since does not stop other settings being saved
+// (its members just no longer count).
+func (s *Service) validChosenGroups(ctx context.Context, orgID, modeField, mode, groupsField string, groups []string, old *model.OrgSettings, oldGroups func(*model.OrgSettings) []string) error {
+	switch mode {
+	case "", model.APITokensOff, model.APITokensEveryone:
+		if len(groups) > 0 {
+			return Invalid(groupsField, "only with "+modeField+" set to "+model.APITokensGroups)
+		}
+	case model.APITokensGroups:
+		if len(groups) == 0 || len(groups) > maxAPITokenGroups {
+			return Invalid(groupsField, "choose 1 to "+itoa(maxAPITokenGroups)+" groups")
+		}
+		if old == nil || !slices.Equal(groups, oldGroups(old)) {
+			for _, id := range groups {
+				g, err := s.Groups.Get(ctx, id)
+				if errors.Is(err, store.ErrNotFound) || err == nil && g.OrgID != orgID {
+					return Invalid(groupsField, "unknown group "+id)
+				} else if err != nil {
+					return mapStore(err)
+				}
+			}
+		}
+	default:
+		return Invalid(modeField, "must be "+model.APITokensOff+", "+model.APITokensGroups+" or "+model.APITokensEveryone)
+	}
+	return nil
+}
+
 // maxVerifyLists bounds the agent groups chosen to verify callers: the list is part of the organization's record.
 const maxVerifyLists = 20
 
@@ -609,29 +639,11 @@ func (s *Service) validOrgSettings(ctx context.Context, orgID string, st model.O
 	if st.EmailCodes && !s.Cfg.Mail.Enabled() && (old == nil || !old.EmailCodes) {
 		return Invalid("email_codes", "needs the server to send email (mail.smtp_host)")
 	}
-	switch st.APITokens {
-	case "", model.APITokensOff, model.APITokensEveryone:
-		if len(st.APITokenGroups) > 0 {
-			return Invalid("api_token_groups", "only with api_tokens set to "+model.APITokensGroups)
-		}
-	case model.APITokensGroups:
-		if len(st.APITokenGroups) == 0 || len(st.APITokenGroups) > maxAPITokenGroups {
-			return Invalid("api_token_groups", "choose 1 to "+itoa(maxAPITokenGroups)+" groups")
-		}
-		// Only groups being chosen are looked up: a group deleted since does not stop other settings being saved
-		// (its members just no longer count).
-		if old == nil || !slices.Equal(st.APITokenGroups, old.APITokenGroups) {
-			for _, id := range st.APITokenGroups {
-				g, err := s.Groups.Get(ctx, id)
-				if errors.Is(err, store.ErrNotFound) || err == nil && g.OrgID != orgID {
-					return Invalid("api_token_groups", "unknown group "+id)
-				} else if err != nil {
-					return mapStore(err)
-				}
-			}
-		}
-	default:
-		return Invalid("api_tokens", "must be "+model.APITokensOff+", "+model.APITokensGroups+" or "+model.APITokensEveryone)
+	if err := s.validChosenGroups(ctx, orgID, "api_tokens", st.APITokens, "api_token_groups", st.APITokenGroups, old, func(o *model.OrgSettings) []string { return o.APITokenGroups }); err != nil {
+		return err
+	}
+	if err := s.validChosenGroups(ctx, orgID, "sender_codes", st.SenderCodes, "sender_code_groups", st.SenderCodeGroups, old, func(o *model.OrgSettings) []string { return o.SenderCodeGroups }); err != nil {
+		return err
 	}
 	if err := s.validVerifySettings(ctx, orgID, st, old); err != nil {
 		return err

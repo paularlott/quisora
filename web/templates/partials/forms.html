@@ -101,13 +101,15 @@
 {{/* A six-digit authentication code: one input drawn as six boxes (web/src/js/lib/otp.js). Fills from paste and the
      OS's one-time-code autofill; the form submits itself once all six digits are in. Options: name, label, help, show,
      stepfocus (data-step-focus), autofocus (data-autofocus). */}}
+{{/* dict: name, label, help, show, autofocus, stepfocus; alnum: a sender code (letters and digits, Crockford's base
+     32, docs/SENDER-CODES.md) in place of six digits, not submitted by itself (other fields come with it). */}}
 {{define "otp-field"}}<div class="field"{{with .show}} x-show="{{.}}"{{end}}>
   <label class="label" for="f-{{.name}}">{{if .label}}{{.label}}{{else}}Authentication code{{end}} <span class="req" aria-hidden="true">*</span></label>
   <div class="otp"><div class="otp-inner">
-    <input class="otp-input" id="f-{{.name}}" name="{{.name}}" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" x-model="form.{{.name}}" data-otp{{if .stepfocus}} data-step-focus{{end}}{{if .autofocus}} data-autofocus{{end}} :aria-invalid="invalid.{{.name}}" aria-describedby="h-{{.name}} e-{{.name}}" aria-required="true" spellcheck="false">
+    <input class="otp-input" id="f-{{.name}}" name="{{.name}}" type="text"{{if .alnum}} inputmode="text" autocomplete="off" autocapitalize="characters" data-otp-alnum{{else}} inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*"{{end}} x-model="form.{{.name}}" data-otp{{if .stepfocus}} data-step-focus{{end}}{{if .autofocus}} data-autofocus{{end}} :aria-invalid="invalid.{{.name}}" aria-describedby="h-{{.name}} e-{{.name}}" aria-required="true" spellcheck="false">
     <div class="otp-boxes" aria-hidden="true"><span class="otp-box is-current"></span><span class="otp-box"></span><span class="otp-box"></span><span class="otp-box"></span><span class="otp-box"></span><span class="otp-box"></span></div>
   </div></div>
-  <p class="help" id="h-{{.name}}">{{if .help}}{{.help}}{{else}}The 6-digit code from your Authenticator App.{{end}} It's checked as soon as all 6 digits are in.</p>
+  <p class="help" id="h-{{.name}}">{{if .help}}{{.help}}{{else}}The 6-digit code from your Authenticator App.{{end}}{{if not .alnum}} It's checked as soon as all 6 digits are in.{{end}}</p>
   <p class="field-error" id="e-{{.name}}" x-text="errors.{{.name}}"></p>
 </div>{{end}}
 
@@ -169,13 +171,14 @@
 </div>{{end}}
 
 {{/* Autocomplete field (lib/combo.js): dict name (form key; input f-<name>, combo state combo.<name>), label,
-     placeholder, help, show. The value is form.<name>; the input shows its label. */}}
+     placeholder, help, show, required, inputmode (such as "email"), autofocus. The value is form.<name>; the input
+     shows its label. */}}
 {{define "combo-field"}}<div class="field"{{with .show}} x-show="{{.}}"{{end}}>
-  <label class="label" for="f-{{.name}}">{{.label}}</label>
+  <label class="label" for="f-{{.name}}">{{.label}}{{if .required}} <span class="req" aria-hidden="true">*</span>{{end}}</label>
   <div class="picker">
     <input class="input" id="f-{{.name}}" type="text" role="combobox" aria-autocomplete="list" aria-controls="l-{{.name}}" data-combo="{{.name}}"
       :aria-expanded="combo.{{.name}}.expanded" :aria-activedescendant="combo.{{.name}}.activeId" :aria-invalid="invalid.{{.name}}"
-      aria-describedby="e-{{.name}}{{if .help}} h-{{.name}}{{end}}" autocomplete="off" spellcheck="false"{{with .placeholder}} placeholder="{{.}}"{{end}}
+      aria-describedby="e-{{.name}}{{if .help}} h-{{.name}}{{end}}" autocomplete="off" spellcheck="false"{{with .placeholder}} placeholder="{{.}}"{{end}}{{if .required}} aria-required="true"{{end}}{{with .inputmode}} inputmode="{{.}}" autocapitalize="off"{{end}}{{if .autofocus}} data-autofocus{{end}}
       x-model="combo.{{.name}}.q" @input="comboInput" @keydown="comboKey" @blur="comboBlur">
     <ul class="picker-list" id="l-{{.name}}" role="listbox" aria-label="{{.label}}" x-show="combo.{{.name}}.listOpen" x-cloak>
       <template x-for="o in combo.{{.name}}.options" :key="o.key">

@@ -32,6 +32,7 @@ var tableNames = map[model.Kind]string{
 	model.KindAccess:           "tenant_access",
 	model.KindAccessRequest:    "access_requests",
 	model.KindCallVerification: "call_verifications",
+	model.KindSenderCode:       "sender_codes",
 	model.KindClient:           "clients",
 	model.KindProvider:         "identity_providers",
 	model.KindPasskey:          "passkeys",

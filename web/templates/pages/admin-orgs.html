@@ -1,6 +1,6 @@
 {{template "base" .}}
 {{define "content"}}
-<div x-data="adminOrgs"{{if .Site.FindOrgs}} data-find="1"{{end}} data-api="{{.Data.API}}" data-base="{{.Data.Base}}" data-public="{{.Site.PublicURL}}" data-ttl="{{.Data.DefaultSessionTTL}}" data-idle="{{.Data.DefaultSessionIdle}}" {{with .Data.Defaults}}data-pwmin="{{.PasswordMinLength}}" data-lockout="{{.LockoutAttempts}}" data-lockmin="{{.LockoutMinutes}}" data-tokendays="{{.APITokenMaxDays}}" data-pttl="{{.PrivilegedTTL}}" data-pidle="{{.PrivilegedIdle}}" data-grants="{{.GrantsPerUser}}"{{end}} data-sort="name" data-noun="organizations" data-live="org" class="stack-lg">
+<div x-data="adminOrgs"{{if .Site.FindOrgs}} data-find="1"{{end}} data-api="{{.Data.API}}" data-base="{{.Data.Base}}" data-public="{{.Site.PublicURL}}" data-ttl="{{.Data.DefaultSessionTTL}}" data-idle="{{.Data.DefaultSessionIdle}}" {{with .Data.Defaults}}data-pwmin="{{.PasswordMinLength}}" data-lockout="{{.LockoutAttempts}}" data-lockmin="{{.LockoutMinutes}}" data-tokendays="{{.APITokenMaxDays}}" data-pttl="{{.PrivilegedTTL}}" data-pidle="{{.PrivilegedIdle}}" data-grants="{{.GrantsPerUser}}" data-senderdays="{{.SenderCodeDays}}"{{end}} data-sort="name" data-noun="organizations" data-live="org" class="stack-lg">
   <div class="page-head glass">
     <div>
       <p class="eyebrow">Administration</p>
@@ -55,6 +55,7 @@
         <button type="button" role="tab" class="tab" id="org-tab-sessions" aria-controls="org-panel-sessions" :aria-selected="tabs.sessions.selected" :tabindex="tabs.sessions.tabindex" data-tab="sessions" @click="selectOrgTab" @keydown="orgTabKey">Sessions</button>
         <button type="button" role="tab" class="tab" id="org-tab-tokens" aria-controls="org-panel-tokens" :aria-selected="tabs.tokens.selected" :tabindex="tabs.tokens.tabindex" data-tab="tokens" @click="selectOrgTab" @keydown="orgTabKey">API tokens</button>
         <button type="button" role="tab" class="tab" id="org-tab-verify" aria-controls="org-panel-verify" :aria-selected="tabs.verify.selected" :tabindex="tabs.verify.tabindex" data-tab="verify" @click="selectOrgTab" @keydown="orgTabKey">Caller verification</button>
+        <button type="button" role="tab" class="tab" id="org-tab-senders" aria-controls="org-panel-senders" :aria-selected="tabs.senders.selected" :tabindex="tabs.senders.tabindex" data-tab="senders" @click="selectOrgTab" @keydown="orgTabKey">Sender codes</button>
         <button type="button" role="tab" class="tab" id="org-tab-branding" aria-controls="org-panel-branding" :aria-selected="tabs.branding.selected" :tabindex="tabs.branding.tabindex" data-tab="branding" @click="selectOrgTab" @keydown="orgTabKey">Branding</button>
       </div>
       <div class="dialog-tabpanel" role="tabpanel" id="org-panel-general" aria-labelledby="org-tab-general" x-show="tabs.general.shown">
@@ -235,6 +236,34 @@
             </div>
             {{template "check-field" (dict "name" "verified_by_primary" "label" "Let the primary organization’s agents verify this organization’s people" "switch" true "show" "notPrimary" "help" "Agents of the primary organization can find this organization’s people by name or email and verify them on a call.")}}
           </div>
+        </fieldset>
+      </div>
+      <div class="dialog-tabpanel" role="tabpanel" id="org-panel-senders" aria-labelledby="org-tab-senders" x-show="tabs.senders.shown" x-cloak>
+        <fieldset class="fieldset">
+          <legend>Sender codes</legend>
+          <p class="help">People make a short code for someone they send a message to; that person checks it on the server's Verify a sender page (/verify, linked from every sign-in page) and sees the message is really from them.</p>
+          <div class="field">
+            <label class="label" for="f-sender_codes">Who may make them</label>
+            <select class="select" id="f-sender_codes" name="sender_codes" x-model="form.sender_codes" aria-describedby="h-sender_codes">
+              <option value="off">Nobody</option>
+              <option value="groups" :disabled="groupsUnavailable" x-text="groupsOption">Members of chosen groups</option>
+              <option value="everyone">Everyone in the organization</option>
+            </select>
+            <p class="help" id="h-sender_codes">They find Sender codes in their account menu. Codes already made keep working until they run out, whatever is chosen here.</p>
+          </div>
+          <div x-show="senderGroupsMode" x-cloak>
+            <ul class="tag-list mb-2" aria-label="Groups that may make sender codes" x-show="senderGroupChips.length > 0" x-cloak>
+              <template x-for="c in senderGroupChips" :key="c.id"><li class="tag-chip"><span class="tag-chip-text" x-text="c.name"></span><button type="button" class="tag-chip-x" :aria-label="c.removeLabel" :data-id="c.id" @click="removeSenderGroup">{{template "icon" "x"}}</button></li></template>
+            </ul>
+            {{template "combo-field" (dict "name" "sc_group" "label" "Groups" "placeholder" "Type a group name to add it" "help" "Anyone in a chosen group may make sender codes, including people who join later.")}}
+          </div>
+          <div class="field">
+            <label class="label" for="f-sender_code_days">Codes work for (days)</label>
+            <input class="input" id="f-sender_code_days" name="sender_code_days" type="number" min="1" max="30" step="1" inputmode="numeric" x-model="form.sender_code_days" :aria-invalid="invalid.sender_code_days" aria-describedby="e-sender_code_days h-sender_code_days">
+            <p class="help" id="h-sender_code_days" x-text="help.sender_code_days"></p>
+            <p class="field-error" id="e-sender_code_days" x-text="errors.sender_code_days"></p>
+          </div>
+          {{template "check-field" (dict "name" "sender_suggest" "label" "Suggest addresses" "switch" true "help" "As people type an address on Sender codes, suggest this organization's people. It shows them their colleagues' addresses. Their own earlier recipients are suggested either way.")}}
         </fieldset>
       </div>
       <div class="dialog-tabpanel" role="tabpanel" id="org-panel-branding" aria-labelledby="org-tab-branding" x-show="tabs.branding.shown" x-cloak>

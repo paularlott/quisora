@@ -1,0 +1,42 @@
+{{/* Verify a sender (docs/SENDER-CODES.md): the form and its answers, in the page component verifySender. The public
+     page (/verify) and the account's Sender codes page both show it. */}}
+{{/* dict suggest: the address fields suggest addresses as they are typed (the signed-in page; never the public one) */}}
+{{define "verify-sender-form"}}
+  <form class="stack" x-show="showForm" @submit.prevent="check" novalidate>
+    {{if .suggest}}
+    {{template "combo-field" (dict "name" "sender" "label" "Sender's email address" "required" true "inputmode" "email" "autofocus" true "help" "The address the message came from.")}}
+    {{template "combo-field" (dict "name" "recipient" "label" "Your email address" "required" true "inputmode" "email" "help" "The address the message was sent to: yours, or a shared one such as a team's.")}}
+    {{else}}
+    {{template "field" (dict "name" "sender" "label" "Sender's email address" "type" "email" "required" true "autofocus" true "autocomplete" "off" "help" "The address the message came from.")}}
+    {{template "field" (dict "name" "recipient" "label" "Your email address" "type" "email" "required" true "autocomplete" "email" "help" "The address the message was sent to: yours, or a shared one such as a team's.")}}
+    {{end}}
+    {{template "otp-field" (dict "name" "code" "label" "Code" "alnum" true "help" "The 6 letters and digits they gave you, such as K7M-4QX. Capitals or not, with or without the dash.")}}
+    <button type="submit" class="btn btn-primary w-full" :disabled="busy" :aria-busy="busyAttr" x-text="checkLabel">Check</button>
+    <p class="help" x-show="!account">Come to this page from the sign-in page you normally use, or a bookmark: never from a link in the message you are checking.</p>
+  </form>
+
+  {{/* the answer: a mark that says it at a glance, then who, from where, and what for */}}
+  <div class="sender-result is-ok" x-show="isVerified" x-cloak>
+    <span class="result-mark" aria-hidden="true">{{template "icon" "check"}}</span>
+    <h2 class="result-title" id="result-h" tabindex="-1">Verified</h2>
+    <p class="result-lead" role="status">This message is from <strong x-text="fromName"></strong></p>
+    <p class="result-sub"><span x-text="fromEmail"></span><span class="result-dot" aria-hidden="true">·</span><span x-text="fromOrg"></span></p>
+    <figure class="result-note" x-show="note"><figcaption>What it is for</figcaption><blockquote x-text="note"></blockquote></figure>
+    <p class="help">Code made <span x-text="madeText"></span>. It is now used up.</p>
+  </div>
+
+  <div class="sender-result is-warn" x-show="isUsed" x-cloak>
+    <span class="result-mark" aria-hidden="true">{{template "icon" "alert"}}</span>
+    <h2 class="result-title" id="result-h-used" tabindex="-1">Already checked</h2>
+    <p class="result-text" role="alert" x-text="usedText"></p>
+  </div>
+
+  <div class="sender-result is-bad" x-show="isNotVerified" x-cloak>
+    <span class="result-mark" aria-hidden="true">{{template "icon" "x"}}</span>
+    <h2 class="result-title" id="result-h-not" tabindex="-1">Not verified</h2>
+    <p class="result-text" role="alert">Check what you typed and try again. Still no match? Don’t trust the message.</p>
+    <button type="button" class="btn btn-primary w-full mt-2" @click="retry">Try again</button>
+  </div>
+
+  <button type="button" class="btn btn-secondary w-full" x-show="result" x-cloak @click="again">Check another message</button>
+{{end}}

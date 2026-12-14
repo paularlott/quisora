@@ -515,6 +515,54 @@
   .verify-waiting { border: 1px solid var(--ctl-border); border-radius: var(--radius-ctl); padding: 0.75rem 1rem; background: color-mix(in srgb, var(--accent-solid) 8%, transparent); }
   /* a caller verification's code, read out over the phone: large, spaced in two threes */
   .verify-code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 2.5rem; font-weight: 700; letter-spacing: 0.15em; line-height: 1.1; color: var(--fg); }
+  /* Sender codes (docs/SENDER-CODES.md): checking and making side by side, each a compact card under an icon. */
+  .sender-grid { display: grid; gap: 1.5rem; align-items: start; }
+  @media (min-width: 64rem) { .sender-grid:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .sender-grid > :only-child { width: 100%; max-width: 34rem; }
+  .card-intro { display: flex; gap: 0.9rem; align-items: center; margin-bottom: 1.25rem; }
+  .card-intro .section-title { margin: 0; }
+  .card-intro .muted { margin: 0.15rem 0 0; font-size: 0.9rem; }
+  .medallion {
+    flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.9rem; color: #fff;
+    background: linear-gradient(135deg, var(--accent-solid), var(--accent-solid-2));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 18px -8px color-mix(in srgb, var(--accent-solid) 80%, transparent);
+  }
+  .medallion svg { width: 1.35rem; height: 1.35rem; }
+  /* a code just made: six tiles in two threes, like the boxes it is typed into */
+  .made-head { text-align: center; }
+  .made-title { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-muted); margin: 0; }
+  .made-head .muted { margin: 0.25rem 0 0; font-size: 0.9rem; }
+  .code-tiles { display: flex; justify-content: center; align-items: center; gap: 0.5rem; margin: 0.25rem 0; font: 700 clamp(1.5rem, 5vw, 2.1rem)/1 var(--font-mono); }
+  .code-tile {
+    display: grid; place-items: center; width: 1.45em; height: 1.75em; border-radius: 0.35em; color: var(--fg);
+    background: var(--ctl-bg); border: 1.5px solid color-mix(in srgb, var(--accent-solid) 45%, var(--ctl-border));
+    box-shadow: var(--ctl-shadow), 0 6px 16px -10px color-mix(in srgb, var(--accent-solid) 70%, transparent);
+    animation: tile-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
+  }
+  .code-tile:nth-child(2) { animation-delay: 0.04s; } .code-tile:nth-child(3) { animation-delay: 0.08s; }
+  .code-tile:nth-child(5) { animation-delay: 0.12s; } .code-tile:nth-child(6) { animation-delay: 0.16s; } .code-tile:nth-child(7) { animation-delay: 0.2s; }
+  .code-dash { width: 0.5em; height: 0.12em; border-radius: 1em; background: var(--fg-muted); color: transparent; overflow: hidden; }
+  @keyframes tile-in { from { opacity: 0; transform: translateY(6px) scale(0.92); } to { opacity: 1; transform: none; } }
+  /* the answer to a check: a round mark, then who it is from */
+  .sender-result { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; padding-block: 0.25rem 0.5rem; }
+  .result-mark { display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border-radius: 999px; margin-bottom: 0.5rem; animation: mark-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1.3) both; }
+  .result-mark svg { width: 2.1rem; height: 2.1rem; stroke-width: 2.5; }
+  .is-ok .result-mark { background: var(--b-success-bg); color: var(--b-success-fg); box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--b-success-bg) 45%, transparent); }
+  .is-warn .result-mark { background: var(--b-warn-bg); color: var(--b-warn-fg); box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--b-warn-bg) 45%, transparent); }
+  .is-bad .result-mark { background: var(--b-danger-bg); color: var(--b-danger-fg); box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--b-danger-bg) 45%, transparent); }
+  @keyframes mark-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+  .result-title { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+  .result-title:focus { outline: none; }
+  .result-title:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 0.25rem; }
+  .result-lead { margin: 0; font-size: 1.1rem; }
+  .result-sub, .result-text { margin: 0; color: var(--fg-muted); max-width: 32rem; }
+  .result-dot { margin-inline: 0.4rem; }
+  .result-note { margin: 0.5rem 0; width: 100%; text-align: start; padding: 0.8rem 1rem; border-radius: var(--radius-ctl);
+    border-inline-start: 3px solid var(--accent-solid); background: color-mix(in srgb, var(--accent-solid) 7%, transparent); }
+  .result-note figcaption { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-muted); }
+  .result-note blockquote { margin: 0.2rem 0 0; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .code-tile, .result-mark { animation: none; } }
+  @media (forced-colors: active) { .medallion, .code-tile, .result-mark { border: 1px solid CanvasText; } .code-dash { background: CanvasText; } }
   .kv { display: grid; gap: 0.9rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
   .kv-wide { grid-template-columns: 1fr; } /* one per row: long values */
   .kv.kv-fields { grid-template-columns: 1fr; gap: 0.6rem; } /* template fields: written as typed, so no capitals */

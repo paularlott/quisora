@@ -3,6 +3,18 @@
 // digits only (at most six), the boxes show which digit comes next, and the form submits itself once all six are in
 // (the field's help text says so, WCAG 3.2.2).
 const LEN = 6
+// A sender code's field ([data-otp-alnum]) takes Crockford's base 32 (model.SenderCodeAlphabet): upper case, O read as
+// 0 and I or L as 1, the dash and spaces dropped. It does not submit itself: the form has other fields to fill.
+const ALNUM = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+function cleanAlnum(v) {
+  let out = ''
+  for (let c of v.toUpperCase()) {
+    if (c === 'O') c = '0'
+    else if (c === 'I' || c === 'L') c = '1'
+    if (ALNUM.includes(c)) out += c
+  }
+  return out.slice(0, LEN)
+}
 
 // sync redraws the boxes for the input's value; call it after setting the value from a script.
 export function sync(input) {
@@ -20,9 +32,11 @@ export default function () {
   document.addEventListener('input', (e) => {
     const el = e.target
     if (!(el instanceof HTMLInputElement) || !el.matches('[data-otp]')) return
-    const clean = el.value.replace(/\D/g, '').slice(0, LEN)
+    const alnum = el.matches('[data-otp-alnum]')
+    const clean = alnum ? cleanAlnum(el.value) : el.value.replace(/\D/g, '').slice(0, LEN)
     if (clean !== el.value) el.value = clean
     sync(el)
+    if (alnum) return
     if (clean.length < LEN) { delete el.dataset.submitted; return }
     if (el.dataset.submitted === clean || !el.form) return
     el.dataset.submitted = clean

@@ -7,6 +7,8 @@
 //     locale:   { options: () => Promise<[{ value, label, detail }]>, free: true },  // a fixed list; free: typed text is
 //                                                                                // kept as the value when nothing matches
 //     manager_id: { search: (q) => Promise<[{ value, label, detail }]> },        // looked up as the user types
+//     to: { search: (q) => ..., free: true },  // looked up, and whatever is typed is the value (an email address):
+//                                              // the suggestions only save typing, and no list shows when none match
 //   })
 // comboSet(name, value, label) fills a field (label looked up in a fixed list when omitted). comboPending(name) is
 // true when text was typed that is not a choice (a search field, which only takes chosen values). A component that
@@ -81,6 +83,7 @@ export function comboMixin(defs) {
       if (defs[name].options) {
         this._comboFilter(name)
       } else {
+        if (defs[name].free && this.form[name] !== q) { this.form[name] = q; c.label = c.q }
         if (q === '') { c.items = []; c.open = false; this._comboSync(name); return }
         this._comboTimers[name] = setTimeout(() => this._comboSearch(name), DELAY)
       }
@@ -114,7 +117,7 @@ export function comboMixin(defs) {
         const items = await defs[name].search.call(this, c.q.trim())
         if (seq !== c.seq) return
         c.items = items.slice(0, MAX)
-        c.open = true
+        c.open = !(defs[name].free && items.length === 0) // typed freely: no "Nothing matches" under an address
         c.active = -1
         c.status = items.length === 0 ? 'Nothing matches.' : `${items.length} results. Use the up and down arrow keys to move through them.`
         this._comboSync(name)

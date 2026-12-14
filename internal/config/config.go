@@ -201,6 +201,13 @@ const (
 	MaxAccessRequestsKeptDays = 3650
 )
 
+// Bounds of limits.sender_code_days, and of an organization's own (model.OrgSettings.SenderCodeDays): how long a
+// sender code works, and is kept.
+const (
+	MinSenderCodeDays = 1
+	MaxSenderCodeDays = 30
+)
+
 // Bounds of limits.sessions_per_user.
 const (
 	MinSessionsPerUser = 1
@@ -241,7 +248,10 @@ type Limits struct {
 	// denied, cancelled or lapsed): a request takes the setting in force when it closes. The audit log keeps the
 	// history after that.
 	AccessRequestsKeptDays int `toml:"access_requests_kept_days" flag:"access-requests-kept-days" usage:"Days a closed access request is kept before it is removed, 1 to 3650 (the audit log keeps the history)"`
-	EphemeralMB            int `toml:"ephemeral_mb" flag:"ephemeral-mb" usage:"Memory per node for short-lived sign-in state (flows, codes, pushed requests), MiB; past it such requests get 503"`
+	// SenderCodeDays is how long a sender code (model.SenderCode) works, and is kept, where its organization does not
+	// say (model.OrgSettings.SenderCodeDays).
+	SenderCodeDays int `toml:"sender_code_days" flag:"sender-code-days" usage:"Days a sender code works, and is kept, where its organization does not say, 1 to 30"`
+	EphemeralMB    int `toml:"ephemeral_mb" flag:"ephemeral-mb" usage:"Memory per node for short-lived sign-in state (flows, codes, pushed requests), MiB; past it such requests get 503"`
 	// FlowsPerIP is how many authorization flows (sign-ins started at an authorization endpoint and not finished yet)
 	// one client address may hold at once, an IPv6 /64 counting as one address (its /48 allowed sixteen times as
 	// many, its /32 sixty-four times): so that a few addresses cannot fill ephemeral_mb with flows they never finish.
@@ -290,7 +300,7 @@ func Default() *Config {
 		Session:  Session{TTL: 7 * 86400, Idle: 86400, PrivilegedTTL: 12 * 3600, PrivilegedIdle: 3600, UpstreamCheckMinutes: 60},
 		Mail:     Mail{SMTPPort: 587, TLS: "starttls"},
 		Audit:    Audit{RetentionDays: 90, Logins: true, SpoolMaxMB: 256},
-		Limits:   Limits{MaxInFlight: 4096, LoginPerIPMin: 300, LockoutAttempts: 10, LockoutMinutes: 15, OrgFailuresPerMin: 100, EphemeralMB: 1024, FlowsPerIP: 50, HeldKB: 2048, PasswordMinLength: 15, GrantsPerUser: 1000, SessionsPerUser: 100, AccessRequestsWaiting: 10, AccessRequestsKeptDays: 90},
+		Limits:   Limits{MaxInFlight: 4096, LoginPerIPMin: 300, LockoutAttempts: 10, LockoutMinutes: 15, OrgFailuresPerMin: 100, EphemeralMB: 1024, FlowsPerIP: 50, HeldKB: 2048, PasswordMinLength: 15, GrantsPerUser: 1000, SessionsPerUser: 100, AccessRequestsWaiting: 10, AccessRequestsKeptDays: 90, SenderCodeDays: 3},
 		Log:      Log{Level: "info", Format: "console", Access: true},
 		reloaded: new(atomic.Pointer[Limits]),
 	}
@@ -743,6 +753,9 @@ func limitErrors(l Limits) []error {
 	}
 	if l.AccessRequestsKeptDays < MinAccessRequestsKeptDays || l.AccessRequestsKeptDays > MaxAccessRequestsKeptDays {
 		errs = append(errs, fmt.Errorf("limits.access_requests_kept_days must be between %d and %d", MinAccessRequestsKeptDays, MaxAccessRequestsKeptDays))
+	}
+	if l.SenderCodeDays < MinSenderCodeDays || l.SenderCodeDays > MaxSenderCodeDays {
+		errs = append(errs, fmt.Errorf("limits.sender_code_days must be between %d and %d", MinSenderCodeDays, MaxSenderCodeDays))
 	}
 	if l.SessionsPerUser < MinSessionsPerUser || l.SessionsPerUser > MaxSessionsPerUser {
 		errs = append(errs, fmt.Errorf("limits.sessions_per_user must be between %d and %d", MinSessionsPerUser, MaxSessionsPerUser))

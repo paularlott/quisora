@@ -301,17 +301,7 @@ func (s *Service) APITokensAllowed(ctx context.Context, u *model.User) (bool, er
 	if err != nil {
 		return false, err
 	}
-	switch org.Settings.APITokens {
-	case model.APITokensEveryone:
-		return true, nil
-	case model.APITokensGroups:
-		groups, err := s.UserGroups(ctx, u)
-		if err != nil {
-			return false, err
-		}
-		return slices.ContainsFunc(groups, func(g *model.Group) bool { return slices.Contains(org.Settings.APITokenGroups, g.ID) }), nil
-	}
-	return false, nil
+	return s.memberOfChosen(ctx, u, org.Settings.APITokens, org.Settings.APITokenGroups)
 }
 
 // TokenApps lists the applications the actor may make a personal api token for: the enabled confidential clients of

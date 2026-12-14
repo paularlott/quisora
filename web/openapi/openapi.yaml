@@ -6353,6 +6353,21 @@ components:
         verified_by_primary:
           type: boolean
           description: the primary organization's agents may verify this organization's people (its own agents always can); off by default, and not for the primary organization itself
+        sender_codes:
+          type: string
+          enum: [off, groups, everyone]
+          description: who may make sender codes, the short codes with which the person who got their message checks on the server's public Verify a sender page (/verify, linked from every sign-in page) that it came from them (see docs/SENDER-CODES.md); off (also when absent) is nobody. Codes already made keep working until they run out
+        sender_code_groups:
+          type: array
+          description: ids of groups of the organization whose members may make sender codes; only, and at least one, when sender_codes is groups (at most 20)
+          items:
+            type: string
+        sender_code_days:
+          type: integer
+          description: how long a sender code works, and is kept, in days (1 to 30); 0 or absent uses the server's limits.sender_code_days (3 by default)
+        sender_suggest:
+          type: boolean
+          description: suggest the organization's people's addresses as its people type them on Sender codes (signed in; never on the public page). Off by default
         mcp_server:
           type: boolean
           description: serve the organization's own MCP server at /o/{organization id}/mcp, through which AI clients manage
