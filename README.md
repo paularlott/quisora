@@ -63,7 +63,7 @@ fixed (`clock_offset_ms` in `/readyz` shows the offset). Details: [docs/REPLICAT
 
 ## Install
 
-Build from source (Go 1.27, Node 24 and [Task](https://taskfile.dev)):
+Build from source (Go 1.27, Node 26 and [Task](https://taskfile.dev)):
 
 ```bash
 task build        # bin/quisora, the full build (with 1Password service accounts)

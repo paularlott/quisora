@@ -166,7 +166,8 @@ func (m *Module) testEmailTemplate(w http.ResponseWriter, r *http.Request) {
 // origin: nothing in it reaches the console or its session) and under a policy of its own, which lets the email's
 // inline styles and remote images show (the console's forbids both) and runs no script but the frame's own. The console
 // posts the rendered HTML to it; the frame parses it (scripts in it never run) and puts it in place of its own page,
-// then posts its height back.
+// then posts its height back. The page's <html> element stays, with the email's attributes and contents: replacing
+// the element itself left tools that watch the page (Playwright's waiting locators) watching the old one.
 //
 // The frame must not leave the email either: a page it navigated to would run in the console's dialog with the
 // frame's allow-scripts, free to pose as the console. The policy cannot forbid navigation, so the frame's script does:
@@ -177,7 +178,10 @@ const emailPreviewScript = `addEventListener("click",function(e){var t=e.target;
 	`addEventListener("message",function(e){if(e.source!==parent||!e.data||typeof e.data.html!=="string")return;` +
 	`var d=new DOMParser().parseFromString(e.data.html,"text/html");` +
 	`d.querySelectorAll("meta[http-equiv],base").forEach(function(n){n.remove()});` +
-	`document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);` +
+	`var h=document.documentElement,n=d.documentElement,i;` +
+	`for(i=h.attributes.length-1;i>=0;i--)h.removeAttribute(h.attributes[i].name);` +
+	`for(i=0;i<n.attributes.length;i++)h.setAttribute(n.attributes[i].name,n.attributes[i].value);` +
+	`h.replaceChildren.apply(h,Array.prototype.map.call(n.childNodes,function(c){return document.importNode(c,true)}));` +
 	`parent.postMessage({previewHeight:document.documentElement.scrollHeight},"*")});` +
 	`parent.postMessage({previewReady:true},"*")`
 

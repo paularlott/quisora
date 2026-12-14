@@ -9,12 +9,12 @@
 
 # Base images are pinned by digest (the multi-platform index), so a build uses exactly the images that were reviewed
 # even if a tag is moved. With a tag and a digest the digest decides: change a version and its digest together, e.g.
-#   skopeo inspect --raw docker://docker.io/library/golang:1.27.4-alpine | shasum -a 256
-ARG NODE_VERSION=24.15.0
-ARG NODE_DIGEST=sha256:d1b3b4da11eefd5941e7f0b9cf17783fc99d9c6fc34884a665f40a06dbdfc94f
-ARG GO_VERSION=1.27.4
-ARG GO_DIGEST=sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
-ARG DISTROLESS_DIGEST=sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#   skopeo inspect --raw docker://docker.io/library/golang:1.27.5-alpine | shasum -a 256
+ARG NODE_VERSION=26.15.0
+ARG NODE_DIGEST=sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+ARG GO_VERSION=1.27.5
+ARG GO_DIGEST=sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1
+ARG DISTROLESS_DIGEST=sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 
 # The web assets and the binary are built on the build machine's own platform; Go cross-compiles for the target.
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine@${NODE_DIGEST} AS web
@@ -43,7 +43,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -
       -o /out/quisora . \
  && mkdir -p /out/data
 
-FROM gcr.io/distroless/static-debian12:nonroot@${DISTROLESS_DIGEST}
+FROM gcr.io/distroless/static-debian13:nonroot@${DISTROLESS_DIGEST}
 COPY --from=build /out/quisora /usr/local/bin/quisora
 COPY --from=build --chown=nonroot:nonroot /out/data /data
 WORKDIR /data
